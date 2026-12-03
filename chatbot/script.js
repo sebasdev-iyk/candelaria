@@ -19,7 +19,12 @@ const TOLERANCE = { r: 40, g: 40, b: 40 }; // Tolerancia para fondo NEGRO
 // Configuración API
 // Use global base path if available (defined in grok-chatbot.php), otherwise try to guess or use relative
 const BASE_PATH = window.CANDELARIA_BASE_PATH || '';
-const API_URL = BASE_PATH + 'chatbot/api/chat.php';
+// Chatbot nuevo (Text-to-SQL) en el repo microservisiosPHP, al mismo nivel que /candelaria en el servidor.
+// Se puede cambiar definiendo window.CHATBOT_API_URL antes de cargar este script.
+const API_URL = window.CHATBOT_API_URL || '/microservisiosPHP/chatbot/api/v1/chat';
+// Historial corto para preguntas de seguimiento ("¿y a qué hora?")
+const chatHistory = [];
+const CHAT_HISTORY_MAX = 6;
 
 // Mensajes cute para las burbujas de pensamiento
 const CUTE_MESSAGES = [
@@ -289,7 +294,7 @@ async function submitChat(event) {
         const response = await fetch(API_URL, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ message: message })
+            body: JSON.stringify({ message: message, history: chatHistory.slice(-CHAT_HISTORY_MAX) })
         });
 
         const data = await response.json();
@@ -297,6 +302,10 @@ async function submitChat(event) {
 
         if (data.success) {
             addMessage(data.message, 'bot');
+            chatHistory.push({ role: 'user', content: message }, { role: 'assistant', content: data.message });
+        } else if (data.error) {
+            // Errores esperados (mensaje muy largo, demasiadas preguntas por minuto, servicio ocupado)
+            addMessage(data.error, 'bot');
         } else {
             console.error('API Error:', data);
             addMessage('Lo siento, tuve un problema técnico. ¿Podrías intentar de nuevo? 😅', 'bot');
@@ -334,12 +343,15 @@ function addMessage(text, sender) {
 }
 
 function formatText(text) {
-    return text
+    // Escapar HTML primero: el texto viene del usuario o del modelo y no debe ejecutar etiquetas.
+    return String(text)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;')
         .replace(/\n\n/g, '<p style="margin: 8px 0"></p>')
         .replace(/\n/g, '<br>')
         .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
         // Parse Markdown Links [text](url)
-        .replace(/\[(.*?)\]\((.*?)\)/g, '<a href="$2" target="_blank" style="color: #fbbf24; text-decoration: underline; font-weight: bold;">$1</a>');
+        .replace(/\[(.*?)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener" style="color: #fbbf24; text-decoration: underline; font-weight: bold;">$1</a>');
 }
 
 function showTyping() {
