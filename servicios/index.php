@@ -294,18 +294,20 @@
         };
 
         // --------------------------------------------------------
-        // DEBUGGING: Visual & Console Logging for Images
+        // Imagen que no carga (enlace vencido, archivo borrado...): se cambia por una
+        // imagen de reemplazo. El aviso queda solo en la consola, no a la vista del público.
         // --------------------------------------------------------
+        const IMG_SIN_FOTO = 'data:image/svg+xml,' + encodeURIComponent(
+            '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300">' +
+            '<rect width="400" height="300" fill="#f1ede6"/>' +
+            '<path d="M170 125h60l8 12h18a6 6 0 0 1 6 6v52a6 6 0 0 1-6 6H144a6 6 0 0 1-6-6v-52a6 6 0 0 1 6-6h18z" fill="none" stroke="#b8ad9c" stroke-width="4"/>' +
+            '<circle cx="200" cy="168" r="17" fill="none" stroke="#b8ad9c" stroke-width="4"/>' +
+            '<text x="200" y="235" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" fill="#9a8f80">Foto no disponible</text></svg>');
         window.handleImageError = function (img, context, id) {
-            console.error(`[IMG FAIL] ${context} (Item #${id}):`, img.src);
-            img.style.border = '4px solid red';
-            img.style.opacity = '0.7';
-            if (img.parentNode) {
-                const debugTag = document.createElement('div');
-                debugTag.innerText = `ERR #${id}`;
-                debugTag.className = 'absolute top-0 left-0 bg-red-600 text-white text-xs px-1 z-50 font-bold shadow-md';
-                img.parentNode.appendChild(debugTag);
-            }
+            if (img.dataset.sinFoto) return; // evita un bucle si también fallara el reemplazo
+            console.warn(`[imagen] ${context} #${id} no cargó:`, img.src);
+            img.dataset.sinFoto = '1';
+            img.src = IMG_SIN_FOTO;
         };
 
         // Function to map DB attributes to Frontend model
@@ -478,8 +480,8 @@
             state.mapInstance = L.map('map-container').setView([-15.8402, -70.0219], 14);
 
             // Tiles de CartoDB (Limpio y profesional)
-            L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-                attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+            L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
                 maxZoom: 19
             }).addTo(state.mapInstance);
 
