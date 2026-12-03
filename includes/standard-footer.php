@@ -4,10 +4,13 @@
  */
 $basePath = isset($footerDepth) ? str_repeat('../', $footerDepth) : './';
 $footerVersion = '3.0.' . time(); // Force cache refresh
-// Add cache-busting headers
-header("Cache-Control: no-cache, no-store, must-revalidate");
-header("Pragma: no-cache");
-header("Expires: 0");
+// Cabeceras anti-caché: el footer se incluye al final, cuando la página casi siempre ya imprimió HTML.
+// Solo se envían si todavía se puede; si no, PHP mostraba "Cannot modify header information".
+if (!headers_sent()) {
+    header("Cache-Control: no-cache, no-store, must-revalidate");
+    header("Pragma: no-cache");
+    header("Expires: 0");
+}
 ?>
 <footer class="bg-slate-900 border-t border-slate-800 text-white pt-10 pb-6 relative z-10" data-footer-version="<?= $footerVersion ?>" data-developers="sam-sebastian-only">
     <div class="max-w-6xl mx-auto px-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-8">
