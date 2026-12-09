@@ -21,7 +21,7 @@ try {
     // 3. Fetch Products
     // NOTE: 'estado' column might allow 'activo', check your schema. Adjusting to fetch ALL for debug if needed, or stick to active.
     // Querying all for now to verify connectivity, filtering active.
-    $stmt = $pdo->query("SELECT * FROM tienda_productos ORDER BY id DESC");
+    $stmt = $pdo->query("SELECT * FROM tienda_productos WHERE estado = 'activo' ORDER BY id DESC");
     $allProducts = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
     error_log("🔥 [STORE DEBUG] Total products found: " . count($allProducts));

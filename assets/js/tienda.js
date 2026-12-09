@@ -4,6 +4,7 @@
  */
 
 window.Tienda = {
+    API: '/microservisiosPHP/tienda/api/v1',
     cart: [],
     CART_KEY: 'candelaria_cart',
 
@@ -184,11 +185,11 @@ window.Tienda = {
 
         // 1. Get Server Cart
         try {
-            const res = await fetch('../api/tienda/cart.php', { credentials: 'same-origin' });
+            const res = await fetch(`${this.API}/carrito`, { credentials: 'same-origin' });
             const data = await res.json();
 
-            if (data.success && data.cart) {
-                const serverCart = data.cart;
+            if (data.success && data.items) {
+                const serverCart = data.items;
 
                 // Logic: Merge Server into Local (Server wins on conflict for simplicity in V1)
                 // OR: If local has items and server empty -> Push Local.
@@ -225,11 +226,11 @@ window.Tienda = {
     async pushCartToServer() {
         if (!window.currentUser) return;
         try {
-            await fetch('../api/tienda/cart.php', {
-                method: 'POST',
+            await fetch(`${this.API}/carrito`, {
+                method: 'PUT',
                 credentials: 'same-origin',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ cart: this.cart })
+                body: JSON.stringify({ items: this.cart.map(i => ({ id: i.id, qty: i.qty })) })
             });
             console.log('☁️ [Tienda] Cart saved to cloud');
         } catch (e) {
@@ -293,52 +294,51 @@ window.Tienda = {
             window.showToast('Tu carrito está vacío', 'warning');
             return;
         }
-
-        const btn = document.querySelector('button[onclick="Tienda.checkout()"]');
-        if (btn) btn.innerHTML = '<i class="animate-spin" data-lucide="loader-2"></i> Procesando...';
-
-        // 1. Calculate Total
-        const total = this.cart.reduce((sum, item) => sum + (item.precio * item.qty), 0);
-
-        // 2. Build Message
-        let msg = `Hola, quiero realizar el siguiente pedido de la web:\n\n`;
-        this.cart.forEach(item => {
-            msg += `• ${item.qty}x ${item.nombre} (S/ ${(item.precio * item.qty).toFixed(2)})\n`;
-        });
-        msg += `\n*TOTAL: S/ ${total.toFixed(2)}*\n\n`;
-
-        // Add Contact Info if filled (optional now)
-        const address = document.getElementById('checkout-address') ? document.getElementById('checkout-address').value : '';
-        if (address) msg += `Dirección: ${address}\n`;
-
-        // 3. Determine WhatsApp Number
-        // Priority: 
-        // 1. Use the number of the first item that has one.
-        // 2. Fallback to a default number if none found.
-        let targetNumber = '';
-        const itemWithNumber = this.cart.find(item => item.whatsapp && item.whatsapp.length > 5);
-
-        if (itemWithNumber) {
-            targetNumber = itemWithNumber.whatsapp.replace(/[^0-9]/g, '');
-        } else {
-            // Fallback: If no products have a number, maybe alert user or use a default
-            // Just asking user to contact main line
-            targetNumber = '51951552140'; // Default Admin/Support Number (Placeholder)
+        if (!this.isUserAuthenticated()) {
+            this.showLoginRequiredModal();
+            return;
         }
 
-        // 4. Open WhatsApp
-        const waLink = `https://wa.me/${targetNumber}?text=${encodeURIComponent(msg)}`;
-        window.open(waLink, '_blank');
+        const btn = document.querySelector('button[onclick="Tienda.checkout()"]');
+        const btnHtml = btn ? btn.innerHTML : '';
+        if (btn) { btn.disabled = true; btn.innerHTML = 'Procesando...'; }
 
-        // Reset UI
-        if (btn) btn.innerHTML = 'Procesar Compra';
+        // La ventana se abre ya (dentro del clic) para que el navegador no la bloquee; luego se le pone el enlace.
+        const wa = window.open('', '_blank');
 
-        // Optional: Clear cart or ask if sent?
-        // Let's keep cart for now or clear it? Standard is to clear if order placed.
-        // But since it's WhatsApp, we don't know if they sent it. 
-        // Let's NOT clear automatically, maybe shows a "Did you send it?" modal?
-        // For simplicity: Just open WA.
-        window.showToast('Abriendo WhatsApp para enviar pedido...', 'success');
+        const val = (id) => (document.getElementById(id) ? document.getElementById(id).value.trim() : '');
+        try {
+            // El servidor calcula los precios y el total con los datos de la base.
+            const res = await fetch(`${this.API}/pedidos`, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    items: this.cart.map(i => ({ id: i.id, qty: i.qty })),
+                    contacto: { direccion: val('checkout-address'), telefono: val('checkout-phone') }
+                })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || !data.success) {
+                let msg = data.error || 'No se pudo registrar el pedido';
+                if (data.details && data.details.items) msg += ' ' + data.details.items;
+                throw new Error(msg);
+            }
+
+            const pedido = data.item;
+            const link = `https://wa.me/${pedido.whatsapp}?text=${encodeURIComponent(pedido.mensaje)}`;
+            if (wa) { wa.location.href = link; } else { window.location.href = link; }
+
+            // El pedido ya quedó registrado (el servidor también vació el carrito guardado).
+            this.cart = [];
+            this.saveCart(false);
+            window.showToast(`Pedido #${pedido.id} registrado. Confírmalo por WhatsApp.`, 'success');
+        } catch (e) {
+            if (wa) wa.close();
+            window.showToast(e.message, 'error');
+        } finally {
+            if (btn) { btn.disabled = false; btn.innerHTML = btnHtml || 'Procesar Compra'; }
+        }
     }
 };
 

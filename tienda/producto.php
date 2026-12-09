@@ -22,7 +22,7 @@ try {
     $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 
     // 3. Fetch Product
-    $stmt = $pdo->prepare("SELECT * FROM tienda_productos WHERE id = ?");
+    $stmt = $pdo->prepare("SELECT * FROM tienda_productos WHERE id = ? AND estado = 'activo'");
     $stmt->execute([$id]);
     $product = $stmt->fetch(PDO::FETCH_ASSOC);
 

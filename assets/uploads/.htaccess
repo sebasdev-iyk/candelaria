@@ -1,0 +1,5 @@
+# Aquí solo hay imágenes subidas desde el panel: nunca se ejecuta código ni se listan archivos.
+Options -Indexes -ExecCGI
+<FilesMatch "\.(php\d?|phtml|phar|pht|inc|cgi|pl|py|sh|htaccess)$">
+    Require all denied
+</FilesMatch>
