@@ -12,6 +12,12 @@
  * El usuario devuelto tiene: id (UUID), email, name, picture, email_verified, role.
  */
 
+// Botones "Continuar con Facebook": ocultos hasta terminar la app en Meta (ver facebook.md).
+// La lógica sigue lista; para mostrarlos basta cambiar esto a true.
+if (!defined('AUTH_FACEBOOK_VISIBLE')) {
+    define('AUTH_FACEBOOK_VISIBLE', false);
+}
+
 // candelaria y microservisiosPHP están uno al lado del otro (en local y en httpdocs de Plesk)
 define('AUTH_CLIENT_FILE', __DIR__ . '/../../microservisiosPHP/auth/client/AuthClient.php');
 
@@ -34,16 +40,10 @@ function authUser(): ?array
     }
     require_once AUTH_CLIENT_FILE;
 
-    // Algunas páginas (tienda, noticias) ya cargan Config\Database desde candelaria-admin
-    // (es la misma clase): se carga la de candelaria solo si aún no existe ninguna.
-    if (!class_exists('Config\\Database', false)) {
-        require_once __DIR__ . '/../src/Config/Database.php';
-    }
+    require_once __DIR__ . '/../src/Config/Database.php';
 
     try {
-        ob_start(); // Database::connect() imprime el error de conexión: que no ensucie la respuesta
         $pdo = (new \Config\Database())->connect('mipuno_candelaria');
-        ob_end_clean();
         if (!$pdo) {
             return null;
         }

@@ -319,7 +319,7 @@ $isGuest = !isAuthenticated();
                                 class="bg-white px-2 text-xs text-gray-400 uppercase">O continuar con</span></div>
                     </div>
 
-                    <div class="grid grid-cols-2 gap-3">
+                    <div class="grid <?= AUTH_FACEBOOK_VISIBLE ? 'grid-cols-2' : 'grid-cols-1' ?> gap-3">
                         <button type="button" onclick="handleHotelSocialLogin('google')"
                             class="flex items-center justify-center w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm bg-white text-sm font-medium text-gray-700 hover:bg-gray-50">
                             <svg class="h-5 w-5 mr-2" viewBox="0 0 24 24">
@@ -338,6 +338,7 @@ $isGuest = !isAuthenticated();
                             </svg>
                             Google
                         </button>
+                        <?php if (AUTH_FACEBOOK_VISIBLE): ?>
                         <button type="button" onclick="handleHotelSocialLogin('facebook')"
                             class="flex items-center justify-center w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm bg-white text-sm font-medium text-gray-700 hover:bg-gray-50">
                             <svg class="h-5 w-5 mr-2 text-[#1877F2]" fill="currentColor" viewBox="0 0 24 24">
@@ -346,6 +347,7 @@ $isGuest = !isAuthenticated();
                             </svg>
                             Facebook
                         </button>
+                        <?php endif; ?>
                     </div>
                 </div>
                 <div class="text-center mt-4 mb-6">

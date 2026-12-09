@@ -13,23 +13,8 @@ $id = $_GET['id'] ?? 0;
 $product = null;
 
 try {
-    // 1. Locate Database Class (Dual Path Check)
-    $localDbPath = __DIR__ . '/../../php-admin/src/Config/Database.php';
-    $prodDbPath = __DIR__ . '/../../candelaria-admin/src/Config/Database.php';
-
-    if (class_exists('Config\Database', false)) {
-        // ya cargada (p. ej. por includes/auth-middleware.php)
-    } elseif (file_exists($prodDbPath)) {
-        require_once $prodDbPath;
-    } elseif (file_exists($localDbPath)) {
-        require_once $localDbPath;
-    } else {
-        throw new Exception("Database file not found.");
-    }
-
-    if (!class_exists('Config\Database')) {
-        throw new Exception("Database Class not found.");
-    }
+    // 1. Clase de conexión del propio sitio (lee el .env)
+    require_once __DIR__ . '/../src/Config/Database.php';
 
     // 2. Connect
     $database = new Config\Database();
@@ -142,7 +127,7 @@ $mainImg = '../' . $baseImg;
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-2 gap-3">
+                    <div class="grid <?= AUTH_FACEBOOK_VISIBLE ? 'grid-cols-2' : 'grid-cols-1' ?> gap-3">
                         <button type="button" onclick="handleProductSocialLogin('google')"
                             class="flex items-center justify-center w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm bg-white text-sm font-medium text-gray-700 hover:bg-gray-50">
                             <svg class="h-5 w-5 mr-2" viewBox="0 0 24 24">
@@ -161,6 +146,7 @@ $mainImg = '../' . $baseImg;
                             </svg>
                             Google
                         </button>
+                        <?php if (AUTH_FACEBOOK_VISIBLE): ?>
                         <button type="button" onclick="handleProductSocialLogin('facebook')"
                             class="flex items-center justify-center w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm bg-white text-sm font-medium text-gray-700 hover:bg-gray-50">
                             <svg class="h-5 w-5 mr-2 text-[#1877F2]" fill="currentColor" viewBox="0 0 24 24">
@@ -169,6 +155,7 @@ $mainImg = '../' . $baseImg;
                             </svg>
                             Facebook
                         </button>
+                        <?php endif; ?>
                     </div>
                 </div>
 

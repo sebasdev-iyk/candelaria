@@ -1,0 +1,5 @@
+# Protección de archivos internos: .env y otros archivos ocultos, logs y SQL.
+Options -Indexes
+<FilesMatch "(^\.|\.(log|sql)$)">
+    Require all denied
+</FilesMatch>

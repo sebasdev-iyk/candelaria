@@ -8,23 +8,8 @@ error_log("🔥 [STORE DEBUG] Accessing Store Index");
 
 $products = [];
 try {
-    // 1. Locate Database Class
-    // Relative path from candelaria/tienda/ -> ../../php-admin/src/Config/Database.php
-    // Dual check for Production (candelaria-admin) vs Local (php-admin)
-    $localDbPath = __DIR__ . '/../../php-admin/src/Config/Database.php';
-    $prodDbPath = __DIR__ . '/../../candelaria-admin/src/Config/Database.php';
-
-    if (file_exists($prodDbPath)) {
-        require_once $prodDbPath;
-    } elseif (file_exists($localDbPath)) {
-        require_once $localDbPath;
-    } else {
-        throw new Exception("Database file not found. Checked: \n- $prodDbPath \n- $localDbPath");
-    }
-
-    if (!class_exists('Config\Database')) {
-        throw new Exception("Database Class not found after include");
-    }
+    // 1. Clase de conexión del propio sitio (lee el .env)
+    require_once __DIR__ . '/../src/Config/Database.php';
 
     // 2. Connect
     $database = new Config\Database();
