@@ -417,14 +417,14 @@
             try {
                 // Fetch all data in parallel
                 const [hospedajesRes, restaurantesRes, transporteRes, infoRes] = await Promise.all([
-                    fetch('../api/hospedaje.php'),
+                    fetch('/microservisiosPHP/hospedajes/api/v1/hospedajes'),
                     fetch('../api/comida.php'),
                     fetch('../api/transporte.php'),
                     fetch('../api/turismo.php')
                 ]);
 
                 if (hospedajesRes.ok) {
-                    const data = await hospedajesRes.json();
+                    const data = (await hospedajesRes.json()).items || [];
                     DB.hospedajes = data.map(i => mapItem(i, 'hospedajes'));
                 }
                 if (restaurantesRes.ok) {

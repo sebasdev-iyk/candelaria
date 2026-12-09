@@ -333,7 +333,7 @@
             const loading = document.getElementById('reservations-loading');
 
             try {
-                const res = await fetch('api/mis-reservas.php', { credentials: 'same-origin' });
+                const res = await fetch('/microservisiosPHP/hospedajes/api/v1/mis-reservas', { credentials: 'same-origin' });
 
                 if (res.status === 401) {
                     loading.innerHTML = '<p class="text-gray-500">Inicia sesión nuevamente para ver tus reservas.</p>';
@@ -341,7 +341,7 @@
                 }
                 if (!res.ok) throw new Error('Error fetching');
 
-                const reservations = await res.json();
+                const reservations = (await res.json()).items || [];
 
                 loading.classList.add('hidden');
 
@@ -372,6 +372,7 @@
                             <span class="px-3 py-1 rounded-full text-xs font-bold uppercase ${getStatusColor(r.estado)}">
                                 ${r.estado}
                             </span>
+                            ${r.estado === 'pendiente' ? `<button onclick="cancelReservation(${Number(r.id)})" class="mt-1 text-xs font-bold text-red-600 hover:underline">Cancelar</button>` : ''}
                         </div>
                     </div>
                 `).join('');
@@ -381,6 +382,23 @@
             } catch (e) {
                 console.error(e);
                 loading.innerHTML = '<p class="text-red-500">Error al cargar reservaciones.</p>';
+            }
+        }
+
+        async function cancelReservation(id) {
+            if (!confirm('¿Cancelar esta reservación?')) return;
+            try {
+                const res = await fetch(`/microservisiosPHP/hospedajes/api/v1/mis-reservas/${id}/cancelar`, {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: '{}'
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) throw new Error(data.error || 'No se pudo cancelar');
+                loadReservations();
+            } catch (e) {
+                alert(e.message);
             }
         }
 

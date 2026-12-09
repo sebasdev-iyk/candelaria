@@ -585,18 +585,18 @@
         // ==========================================
         async function loadHospedajes() {
             try {
-                const response = await fetch('../../api/hospedaje.php');
+                const response = await fetch('/microservisiosPHP/hospedajes/api/v1/hospedajes');
                 if (!response.ok) {
                     throw new Error(`HTTP error! status: ${response.status}`);
                 }
-                const hospedajesData = await response.json();
+                const hospedajesData = (await response.json()).items || [];
 
                 // Transformar los datos al formato esperado por la UI
                 const transformedHospedajes = hospedajesData.map(h => ({
                     id: h.id,
                     name: h.nombre,
                     rating: h.calificacion,
-                    reviews: 50, // Valor por defecto, ya que la API no devuelve el número de reseñas
+                    reviews: h.total_reviews || 0,
                     price: h.precio_noche,
                     currency: 'USD', // Por defecto
                     location: h.ubicacion,

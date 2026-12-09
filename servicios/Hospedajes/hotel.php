@@ -831,7 +831,8 @@ $isGuest = !isAuthenticated();
 
             // Get hotel ID from URL
             const urlParams = new URLSearchParams(window.location.search);
-            const hotelId = urlParams.get('id');
+            const HOSPEDAJES_API = '/microservisiosPHP/hospedajes/api/v1';
+            const hotelId = parseInt(urlParams.get('id'), 10) || 0;
 
             if (!hotelId) {
                 window.location.href = '../index.php';
@@ -919,15 +920,10 @@ $isGuest = !isAuthenticated();
             async function loadHotelData() {
                 try {
                     // Fetch hotel details
-                    const hotelRes = await fetch(`../../api/hospedaje.php?id=${hotelId}`);
+                    const hotelRes = await fetch(`${HOSPEDAJES_API}/hospedajes/${hotelId}`);
                     if (!hotelRes.ok) throw new Error('Hotel no encontrado');
 
-                    const hotelData = await hotelRes.json();
-                    if (Array.isArray(hotelData)) {
-                        hotel = hotelData.find(h => h.id == hotelId);
-                    } else {
-                        hotel = hotelData;
-                    }
+                    hotel = (await hotelRes.json()).item;
 
                     if (!hotel) throw new Error('Hotel no encontrado en la respuesta');
 
@@ -943,17 +939,9 @@ $isGuest = !isAuthenticated();
 
                     // Fetch rooms
                     try {
-                        const roomsRes = await fetch(`../../api/habitaciones.php?hospedaje_id=${hotelId}`);
+                        const roomsRes = await fetch(`${HOSPEDAJES_API}/hospedajes/${hotelId}/habitaciones`);
                         if (roomsRes.ok) {
-                            const roomsData = await roomsRes.json();
-                            // Handle potential object wrapper {success:true, habitaciones: []}
-                            if (roomsData.habitaciones) {
-                                rooms = roomsData.habitaciones;
-                            } else if (Array.isArray(roomsData)) {
-                                rooms = roomsData;
-                            } else {
-                                rooms = [];
-                            }
+                            rooms = (await roomsRes.json()).items || [];
 
                             // Parse JSON fields for rooms
                             rooms.forEach(room => {
@@ -1336,12 +1324,15 @@ $isGuest = !isAuthenticated();
                 const fechaSalida = checkoutDate.toISOString().split('T')[0];
 
                 try {
-                    const res = await fetch(`../../api/disponibilidad.php?hospedaje_id=${hotelId}&fecha_entrada=${fechaEntrada}&fecha_salida=${fechaSalida}&huespedes=${guests}`);
+                    const qs = new URLSearchParams({ fecha_entrada: fechaEntrada, fecha_salida: fechaSalida, huespedes: guests });
+                    const res = await fetch(`${HOSPEDAJES_API}/hospedajes/${hotelId}/disponibilidad?${qs}`);
+                    const data = await res.json();
                     if (res.ok) {
-                        const data = await res.json();
-                        rooms = data.habitaciones || [];
+                        rooms = data.items || [];
                         renderRooms();
                         showToast(`${rooms.filter(r => r.disponible).length} habitaciones disponibles`, 'success');
+                    } else {
+                        showToast(data.error || 'Error al verificar disponibilidad', 'error');
                     }
                 } catch (error) {
                     console.error('Error checking availability:', error);
@@ -1419,7 +1410,7 @@ $isGuest = !isAuthenticated();
                 };
 
                 try {
-                    const res = await fetch('../../api/reservar.php', {
+                    const res = await fetch(`${HOSPEDAJES_API}/reservas`, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         credentials: 'same-origin', // la cookie de sesión va sola
@@ -1439,12 +1430,12 @@ $isGuest = !isAuthenticated();
                                 <i data-lucide="check-circle" class="w-10 h-10 text-green-500"></i>
                             </div>
                             <h2 class="text-2xl font-bold text-gray-900 mb-4">¡Reservación Confirmada!</h2>
-                            <p class="text-gray-600 mb-6">Tu reservación #${result.id} ha sido creada exitosamente. Hemos enviado los detalles a <strong>${userEmail}</strong></p>
+                            <p class="text-gray-600 mb-6">Tu reservación #${result.item.id} ha sido creada exitosamente. Puedes verla en tu perfil (${userEmail}).</p>
                             <div class="bg-gray-50 rounded-xl p-6 mb-6 text-left max-w-md mx-auto">
                                 <p><strong>Hotel:</strong> ${hotel.nombre}</p>
                                 <p><strong>Habitación:</strong> ${selectedRoom.nombre}</p>
                                 <p><strong>Fechas:</strong> ${formData.fecha_entrada} al ${formData.fecha_salida}</p>
-                                <p><strong>Total:</strong> $${parseFloat(result.precio_total).toFixed(2)}</p>
+                                <p><strong>Total:</strong> $${parseFloat(result.item.precio_total).toFixed(2)}</p>
                                 <p><strong>Estado:</strong> <span class="text-yellow-600">Pendiente de confirmación</span></p>
                             </div>
                             <a href="../index.php" class="inline-block bg-candelaria-purple text-white px-6 py-3 rounded-full font-bold hover:bg-purple-800">
@@ -1454,7 +1445,7 @@ $isGuest = !isAuthenticated();
                     `;
                         lucide.createIcons();
                     } else {
-                        showToast(result.message || 'Error al crear la reservación', 'error');
+                        showToast(result.error || 'Error al crear la reservación', 'error');
                     }
                 } catch (error) {
                     console.error('Error submitting reservation:', error);
@@ -1516,7 +1507,7 @@ $isGuest = !isAuthenticated();
 
             async function loadReviews() {
                 try {
-                    const res = await fetch(`../../api/calificaciones.php?hospedaje_id=${hotelId}`);
+                    const res = await fetch(`${HOSPEDAJES_API}/hospedajes/${hotelId}/calificaciones`);
                     if (res.ok) {
                         const data = await res.json();
                         renderRatingsSummary(data);
@@ -1630,7 +1621,7 @@ $isGuest = !isAuthenticated();
                 const comment = document.getElementById('rate-comment').value;
 
                 try {
-                    const res = await fetch('../../api/calificaciones.php', {
+                    const res = await fetch(`${HOSPEDAJES_API}/hospedajes/${hotelId}/calificaciones`, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         credentials: 'same-origin', // la cookie de sesión va sola
@@ -1659,7 +1650,7 @@ $isGuest = !isAuthenticated();
                     } else {
                         const err = await res.json();
                         console.error('[DEBUG] Error del servidor:', err);
-                        showToast(err.message || 'Error al enviar', 'error');
+                        showToast(err.error || 'Error al enviar', 'error');
                     }
                 } catch (e) {
                     console.error('[DEBUG] Error catch:', e);
