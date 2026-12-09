@@ -85,7 +85,8 @@
     function currentPath() {
         const url = new URL(window.location.href);
         ['auth', 'auth_error', 'email_verified'].forEach(p => url.searchParams.delete(p));
-        return url.pathname + url.search + url.hash;
+        const hash = url.hash.startsWith('#_=_') ? '' : url.hash; // "#_=_" lo agrega Facebook al volver
+        return url.pathname + url.search + hash;
     }
 
     function oauth(provider, redirectPath) {
@@ -183,7 +184,12 @@
     };
 
     function readReturnParams() {
-        const params = new URLSearchParams(window.location.search);
+        // Por si quedó una URL antigua como "/candelaria/#_=_?auth=ok": se lee igual
+        let search = window.location.search;
+        if (window.location.hash.startsWith('#_=_')) {
+            search = search || window.location.hash.slice(4);
+        }
+        const params = new URLSearchParams(search);
         let notice = null;
         if (params.get('auth') === 'ok') {
             notice = { type: 'success', text: '¡Sesión iniciada!' };
@@ -193,8 +199,10 @@
         } else if (params.get('email_verified') === '1') {
             notice = { type: 'success', text: '¡Tu correo quedó verificado!' };
         }
-        if (notice) {
-            window.history.replaceState(null, '', currentPath()); // limpia la URL
+        if (notice || window.location.hash.startsWith('#_=_')) {
+            const url = new URL(currentPath(), window.location.origin);
+            if (url.hash.startsWith('#_=_')) url.hash = '';
+            window.history.replaceState(null, '', url.pathname + url.search + url.hash); // limpia la URL
         }
         return notice;
     }
