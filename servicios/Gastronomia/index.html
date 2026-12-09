@@ -702,11 +702,11 @@
         // Fetch data from comida service API
         async function fetchComidaData() {
             try {
-                const response = await fetch('../../api/comida.php');
+                const response = await fetch('/microservisiosPHP/gastronomia/api/v1/restaurantes');
                 if (!response.ok) {
                     throw new Error(`HTTP error! status: ${response.status}`);
                 }
-                const comidas = await response.json();
+                const comidas = (await response.json()).items || [];
 
                 // Map comida service data to the expected format for the frontend
                 const mappedComidas = comidas.map(comida => {

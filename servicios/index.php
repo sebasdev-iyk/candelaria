@@ -418,7 +418,7 @@
                 // Fetch all data in parallel
                 const [hospedajesRes, restaurantesRes, transporteRes, infoRes] = await Promise.all([
                     fetch('/microservisiosPHP/hospedajes/api/v1/hospedajes'),
-                    fetch('../api/comida.php'),
+                    fetch('/microservisiosPHP/gastronomia/api/v1/restaurantes'),
                     fetch('../api/transporte.php'),
                     fetch('../api/turismo.php')
                 ]);
@@ -428,7 +428,7 @@
                     DB.hospedajes = data.map(i => mapItem(i, 'hospedajes'));
                 }
                 if (restaurantesRes.ok) {
-                    const data = await restaurantesRes.json();
+                    const data = (await restaurantesRes.json()).items || [];
                     DB.restaurantes = data.map(i => mapItem(i, 'restaurantes'));
                 }
                 if (transporteRes.ok) {
