@@ -75,30 +75,9 @@ window.Tienda = {
      * Check if user is authenticated
      */
     isUserAuthenticated() {
-        // Check multiple sources for authentication state
-        // 1. Global currentUser object (set by auth-header.js)
-        if (window.currentUser && window.currentUser.id) {
-            return true;
-        }
-
-        // 2. Check localStorage for cached user
-        const cachedUser = localStorage.getItem('candelaria_user');
-        if (cachedUser) {
-            try {
-                const user = JSON.parse(cachedUser);
-                if (user && user.id) {
-                    return true;
-                }
-            } catch (e) { }
-        }
-
-        // 3. Check Supabase cookie
-        const sbToken = this.getSimpleToken();
-        if (sbToken && sbToken.length > 10) {
-            return true;
-        }
-
-        return false;
+        // window.currentUser lo pone auth-header.php; AuthCore lo confirma con el servicio
+        if (window.currentUser && window.currentUser.id) return true;
+        return !!(window.AuthCore && window.AuthCore.isAuthenticated());
     },
 
     /**
@@ -205,10 +184,7 @@ window.Tienda = {
 
         // 1. Get Server Cart
         try {
-            const token = window.SupabaseCore ? window.SupabaseCore.getAccessToken() : '';
-            const res = await fetch('../api/tienda/cart.php', {
-                headers: { 'Authorization': 'Bearer ' + token }
-            });
+            const res = await fetch('../api/tienda/cart.php', { credentials: 'same-origin' });
             const data = await res.json();
 
             if (data.success && data.cart) {
@@ -249,13 +225,10 @@ window.Tienda = {
     async pushCartToServer() {
         if (!window.currentUser) return;
         try {
-            const token = window.SupabaseCore ? window.SupabaseCore.getAccessToken() : '';
             await fetch('../api/tienda/cart.php', {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': 'Bearer ' + token
-                },
+                credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ cart: this.cart })
             });
             console.log('☁️ [Tienda] Cart saved to cloud');
@@ -366,11 +339,6 @@ window.Tienda = {
         // Let's NOT clear automatically, maybe shows a "Did you send it?" modal?
         // For simplicity: Just open WA.
         window.showToast('Abriendo WhatsApp para enviar pedido...', 'success');
-    },
-
-    getSimpleToken() {
-        const match = document.cookie.match(new RegExp('(^| )sb-access-token=([^;]+)'));
-        return match ? decodeURIComponent(match[2]) : '';
     }
 };
 

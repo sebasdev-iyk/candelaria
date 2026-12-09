@@ -282,57 +282,12 @@
 
     <!-- Profile Page Logic -->
     <script>
-        // Load user data
+        // Datos del usuario (sesión del servicio de autenticación)
         async function loadUserProfile() {
-            let user = null;
+            const user = typeof AuthCore !== 'undefined' ? (await AuthCore.ready, AuthCore.user) : null;
 
-            // 1. Try Supabase Core first (Async)
-            if (typeof SupabaseCore !== 'undefined') {
-                try {
-                    const { user: sbUser } = await SupabaseCore.getCurrentUser();
-                    if (sbUser) {
-                        user = {
-                            name: sbUser.user_metadata?.full_name || sbUser.user_metadata?.name || sbUser.email?.split('@')[0] || 'Usuario',
-                            email: sbUser.email,
-                            picture: sbUser.user_metadata?.avatar_url || sbUser.user_metadata?.picture,
-                            provider: 'supabase' // Generic for now, or derive from metadata
-                        };
-                        // Derive provider more accurately
-                        // Check identities array to see connected providers
-                        const identities = sbUser.identities || [];
-                        const providers = identities.map(i => i.provider);
-
-                        if (providers.includes('facebook')) user.provider = 'facebook';
-                        // If logged in via Google recently or usually
-                        if (sbUser.app_metadata?.provider === 'google') user.provider = 'google';
-
-                        // If multiple, maybe show primary or last
-                        console.log('[Profile] Providers:', providers);
-
-                        // Sync to LS just in case
-                        localStorage.setItem('candelaria_user', JSON.stringify(user));
-                    }
-                } catch (e) {
-                    console.log('Supabase check failed in profile:', e);
-                }
-            }
-
-            // 2. Fallback to LocalStorage
             if (!user) {
-                const userDataStr = localStorage.getItem('candelaria_user');
-                if (userDataStr) {
-                    try {
-                        user = JSON.parse(userDataStr);
-                    } catch (e) {
-                        console.error('Error parsing local user data:', e);
-                    }
-                }
-            }
-
-            // 3. Final Decision
-            if (!user) {
-                console.warn('No user found. Redirecting...');
-                // Not logged in, redirect to home
+                // Sin sesión: al inicio
                 window.location.href = 'index.php';
                 return;
             }
@@ -378,18 +333,12 @@
             const loading = document.getElementById('reservations-loading');
 
             try {
-                // Get token from cookie (SupabaseCore sets it)
-                const token = document.cookie.match(new RegExp('(^| )sb-access-token=([^;]+)'))?.[2];
+                const res = await fetch('api/mis-reservas.php', { credentials: 'same-origin' });
 
-                if (!token) {
+                if (res.status === 401) {
                     loading.innerHTML = '<p class="text-gray-500">Inicia sesión nuevamente para ver tus reservas.</p>';
                     return;
                 }
-
-                const res = await fetch('api/mis-reservas.php', {
-                    headers: { 'Authorization': 'Bearer ' + token }
-                });
-
                 if (!res.ok) throw new Error('Error fetching');
 
                 const reservations = await res.json();
@@ -448,7 +397,7 @@
         // --- Edit Profile Logic ---
         function openEditProfileModal() {
             const modal = document.getElementById('edit-profile-modal');
-            const currentUser = window.currentUser || JSON.parse(localStorage.getItem('candelaria_user'));
+            const currentUser = window.AuthCore ? AuthCore.user : window.currentUser;
 
             if (currentUser) {
                 document.getElementById('edit-name').value = currentUser.name || '';
@@ -480,7 +429,7 @@
             lucide.createIcons();
             
             try {
-                if (typeof SupabaseCore === 'undefined') throw new Error('Supabase no cargado');
+                if (typeof AuthCore === 'undefined') throw new Error('El inicio de sesión no cargó. Recarga la página.');
                 
                 let pictureUrl = null;
                 const fileInput = document.getElementById('upload-picture');
@@ -491,13 +440,9 @@
                     const formData = new FormData();
                     formData.append('image', file);
                     
-                    const token = SupabaseCore.getAccessToken(); // Use cookie
-                    
                     const uploadRes = await fetch('api/upload_profile_image.php', {
                         method: 'POST',
-                        headers: {
-                            'Authorization': 'Bearer ' + token
-                        },
+                        credentials: 'same-origin',
                         body: formData
                     });
                     
@@ -518,22 +463,22 @@
                 const updates = { name: name };
                 if (pictureUrl) updates.picture = pictureUrl;
 
-                const { error } = await SupabaseCore.updateUser(updates);
-
+                const { error } = await AuthCore.updateProfile(updates);
                 if (error) throw error;
+
+                // El nombre también se guarda en las reservas ya hechas (historial)
+                await fetch('api/user_update.php', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name })
+                }).catch(() => {});
 
                 showToast('Perfil actualizado correctamente', 'success');
                 closeEditProfileModal();
 
-                // Reload UI immediately without refresh
+                // Vuelve a pintar el perfil (la cabecera se actualiza sola con el evento auth-change)
                 loadUserProfile();
-
-                // Update header too if possible
-                if (window.showLoggedInState && window.currentUser) {
-                    window.currentUser.name = name;
-                    if(pictureUrl) window.currentUser.picture = pictureUrl;
-                    window.showLoggedInState(window.currentUser);
-                }
 
             } catch (e) {
                 console.error(e);

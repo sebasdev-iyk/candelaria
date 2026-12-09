@@ -12,7 +12,7 @@ try {
     // 2. Load Dependencies
     // Use Output Buffering to catch stray echos
     ob_start();
-    $middlewareFile = '../includes/supabase-middleware.php';
+    $middlewareFile = __DIR__ . '/../includes/auth-middleware.php';
 
     if (!file_exists($middlewareFile)) {
         throw new Exception("Server configuration error: Missing dependencies");
@@ -26,7 +26,7 @@ try {
         throw new Exception('Method not allowed', 405);
     }
 
-    $user = requireAuth(); // Validates Supabase Token
+    $user = requireAuth(); // sesión del servicio de autenticación
 
     if (!$user || empty($user['id'])) {
         throw new Exception('Unauthorized', 401);

@@ -9,9 +9,9 @@ if ($_SERVER['REQUEST_METHOD'] == 'OPTIONS') {
     exit();
 }
 
-include_once '../src/Config/Database.php';
-include_once '../includes/logger.php';
-include_once '../includes/supabase-middleware.php';
+include_once __DIR__ . '/../src/Config/Database.php';
+include_once __DIR__ . '/../includes/logger.php';
+include_once __DIR__ . '/../includes/auth-middleware.php';
 
 use Config\Database;
 
@@ -25,28 +25,25 @@ if (!$db) {
     exit();
 }
 
-// Note: Auth is now handled by supabase-middleware.php
-
 $method = $_SERVER['REQUEST_METHOD'];
 
 if ($method == 'POST') {
     $rawInput = file_get_contents("php://input");
     custom_log("[DEBUG] POST calificaciones raw: " . $rawInput);
 
-    // Use Supabase auth instead of legacy token validation
-    $supabaseUser = validateSupabaseToken();
-    if (!$supabaseUser) {
-        custom_log("[WARNING] Intento de calificar sin auth Supabase válido");
+    // Sesión del servicio de autenticación
+    $authUser = optionalAuth();
+    if (!$authUser) {
+        custom_log("[WARNING] Intento de calificar sin sesión");
         http_response_code(401);
-        echo json_encode(["message" => "No autorizado. Inicia sesión con Google.", "requiresAuth" => true]);
+        echo json_encode(["message" => "Inicia sesión para calificar.", "requiresAuth" => true]);
         exit();
     }
 
-    // Map Supabase user to expected format
     $user = [
-        'id' => $supabaseUser['id'], // UUID string
-        'nombre' => $supabaseUser['name'] ?? $supabaseUser['email'],
-        'email' => $supabaseUser['email']
+        'id' => $authUser['id'], // UUID string
+        'nombre' => $authUser['name'] ?? $authUser['email'],
+        'email' => $authUser['email']
     ];
 
     $data = json_decode($rawInput);
@@ -82,7 +79,7 @@ if ($method == 'POST') {
     }
 
     try {
-        // Insert rating with Supabase user_id (UUID)
+        // Guarda la calificación con el id (UUID) del usuario
         $query = "INSERT INTO calificaciones (user_id, hospedaje_id, estrellas, comentario, user_name, user_email) VALUES (:uid, :hid, :pts, :com, :uname, :uemail)";
         $stmt = $db->prepare($query);
         $stmt->bindParam(':uid', $user['id'], PDO::PARAM_STR);

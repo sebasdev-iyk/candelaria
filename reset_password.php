@@ -21,12 +21,12 @@
             <form id="reset-password-form" class="space-y-4">
                 <div>
                     <label for="password" class="block text-sm font-medium text-gray-700 mb-2">Nueva contraseña</label>
-                    <input type="password" id="password" required minlength="6" class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent" placeholder="Mínimo 6 caracteres">
+                    <input type="password" id="password" required minlength="8" class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent" placeholder="Mínimo 8 caracteres">
                 </div>
 
                 <div>
                     <label for="confirm-password" class="block text-sm font-medium text-gray-700 mb-2">Confirmar contraseña</label>
-                    <input type="password" id="confirm-password" required minlength="6" class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent" placeholder="Repite la contraseña">
+                    <input type="password" id="confirm-password" required minlength="8" class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent" placeholder="Repite la contraseña">
                 </div>
 
                 <button type="submit" class="w-full bg-purple-600 text-white py-3 rounded-xl font-bold hover:bg-purple-700 transition-colors">
@@ -35,7 +35,7 @@
             </form>
 
             <div id="success-message" class="hidden mt-6 p-4 bg-green-50 border border-green-200 rounded-xl text-center">
-                <p class="text-green-800 font-medium mb-3">✓ Contraseña actualizada correctamente</p>
+                <p class="text-green-800 font-medium mb-3">✓ Contraseña actualizada. Ya puedes iniciar sesión con ella.</p>
                 <a href="index.php" class="inline-block bg-purple-600 text-white px-6 py-2 rounded-lg hover:bg-purple-700">
                     Ir al inicio
                 </a>
@@ -43,6 +43,7 @@
         </div>
     </div>
 
+    <script src="assets/js/auth-core.js"></script>
     <script>
         lucide.createIcons();
 
@@ -69,30 +70,15 @@
             btn.disabled = true;
             btn.textContent = 'Procesando...';
 
-            try {
-                const apiBase = window.location.origin + '/candelaria/api/';
-                const response = await fetch(apiBase + 'profile.php', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ action: 'reset_password', token, password })
-                });
-
-                const data = await response.json();
-
-                if (data.success) {
-                    document.getElementById('reset-password-form').classList.add('hidden');
-                    document.getElementById('success-message').classList.remove('hidden');
-                } else {
-                    alert(data.message || 'Error al restablecer contraseña');
-                    btn.disabled = false;
-                    btn.textContent = 'Restablecer contraseña';
-                }
-            } catch (error) {
-                console.error(error);
-                alert('Error de conexión. Intenta de nuevo.');
+            const { error } = await AuthCore.resetPassword(token, password);
+            if (error) {
+                alert(error.message);
                 btn.disabled = false;
                 btn.textContent = 'Restablecer contraseña';
+                return;
             }
+            document.getElementById('reset-password-form').classList.add('hidden');
+            document.getElementById('success-message').classList.remove('hidden');
         });
     </script>
 </body>

@@ -17,7 +17,7 @@ try {
     include_once $dbFile;
 
     // 2. Include Middleware
-    $middlewareFile = '../includes/supabase-middleware.php';
+    $middlewareFile = __DIR__ . '/../includes/auth-middleware.php';
     if (!file_exists($middlewareFile))
         throw new Exception("Middleware missing");
     include_once $middlewareFile;

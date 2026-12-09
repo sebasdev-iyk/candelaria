@@ -1,4 +1,4 @@
-/* Live Platform Scripts - Real Chat with Supabase Auth */
+/* Live Platform Scripts - Chat en vivo (sesión del servicio de autenticación) */
 
 // Variables que se inicializan después de DOMContentLoaded
 let chatMessages = null;
@@ -6,7 +6,6 @@ let chatInput = null;
 let streamId = 'default';
 let lastMessageId = 0;
 let chatIsAuthenticated = false;
-let supabaseUser = null;
 
 // Use global currentUser from auth-header.php (don't redeclare!)
 // let currentUser is already defined in auth-header.php
@@ -14,8 +13,7 @@ let supabaseUser = null;
 // API base path for chat (renamed to avoid conflict with auth API_BASE)
 const CHAT_API_BASE = '../api/chat.php';
 
-// Import Supabase functions if available (loaded from supabase-core.js)
-// Functions: SupabaseCore.getAccessToken(), SupabaseCore.getCurrentUser(), etc.
+// La sesión la maneja AuthCore (assets/js/auth-core.js, cargado por auth-header.php)
 
 document.addEventListener('DOMContentLoaded', async () => {
     // Inicializar elementos del DOM
@@ -47,53 +45,22 @@ document.addEventListener('DOMContentLoaded', async () => {
     renderScores('luces');
 });
 
-// Check auth status from Supabase (via cookies)
+// Estado de sesión (AuthCore consulta al servicio una vez por página)
 async function checkAuthStatus() {
-    try {
-        // Check if SupabaseCore is available (loaded from supabase-core.js)
-        if (typeof SupabaseCore !== 'undefined' && SupabaseCore.isAuthenticated()) {
-            supabaseUser = await SupabaseCore.getCurrentUser();
-            if (supabaseUser) {
-                chatIsAuthenticated = true;
-                // Update global currentUser for compatibility
-                window.currentUser = {
-                    id: supabaseUser.id,
-                    nombre: supabaseUser.user_metadata?.full_name || supabaseUser.email?.split('@')[0] || 'Usuario',
-                    email: supabaseUser.email
-                };
-                updateChatInputState(true);
-                return;
-            }
-        }
-
-        // Fallback: Check legacy localStorage (for backwards compatibility during migration)
-        const token = localStorage.getItem('clientToken');
-        const userData = localStorage.getItem('clientUser');
-        if (token && userData) {
-            chatIsAuthenticated = true;
-            if (typeof currentUser === 'undefined' || currentUser === null) {
-                window.currentUser = JSON.parse(userData);
-            }
-            updateChatInputState(true);
-            return;
-        }
-
-        // Not authenticated
-        chatIsAuthenticated = false;
-        updateChatInputState(false);
-    } catch (error) {
-        console.error('[Chat] Error checking auth status:', error);
-        chatIsAuthenticated = false;
-        updateChatInputState(false);
+    const user = typeof AuthCore !== 'undefined' ? (await AuthCore.ready, AuthCore.user) : null;
+    chatIsAuthenticated = !!user;
+    if (user) {
+        window.currentUser = { ...user, nombre: user.name };
     }
+    updateChatInputState(chatIsAuthenticated);
 }
 
 // Update chat input based on auth state
 function updateChatInputState(loggedIn) {
     const charCounter = document.getElementById('char-counter');
-    const displayName = currentUser?.nombre || supabaseUser?.user_metadata?.full_name || 'Usuario';
+    const displayName = window.currentUser?.nombre || window.currentUser?.name || 'Usuario';
 
-    if (loggedIn && (currentUser || supabaseUser)) {
+    if (loggedIn && window.currentUser) {
         chatInput.placeholder = `Chatear como ${displayName}...`;
         chatInput.disabled = false;
         chatInput.classList.remove('cursor-not-allowed', 'opacity-50');
@@ -135,23 +102,9 @@ function initChat() {
         }
     });
 
-    // Listen for auth changes (legacy localStorage)
-    window.addEventListener('storage', (e) => {
-        if (e.key === 'clientToken' || e.key === 'clientUser' || e.key === 'sb-access-token') {
-            checkAuthStatus();
-        }
-    });
+    // Inicio o cierre de sesión en esta página
+    window.addEventListener('auth-change', checkAuthStatus);
 
-    // Listen for Supabase auth state changes
-    if (typeof SupabaseCore !== 'undefined') {
-        SupabaseCore.onAuthStateChange((event, session) => {
-            console.log('[Chat] Supabase auth state changed:', event);
-            checkAuthStatus();
-        });
-    }
-
-    // Also check periodically for auth changes
-    setInterval(checkAuthStatus, 5000);
 }
 
 // Load initial messages
@@ -218,17 +171,6 @@ async function handleSendMessage() {
         return;
     }
 
-    // Get token - prefer Supabase, fallback to legacy
-    let token = null;
-    if (typeof SupabaseCore !== 'undefined') {
-        token = SupabaseCore.getAccessToken();
-    }
-    if (!token) {
-        token = localStorage.getItem('clientToken');
-    }
-
-    console.log('[Chat] Token presente:', !!token);
-
     try {
         const requestBody = {
             message: text,
@@ -238,11 +180,8 @@ async function handleSendMessage() {
 
         const response = await fetch(`${CHAT_API_BASE}?action=send`, {
             method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${token}`
-            },
-            credentials: 'include', // Include cookies for Supabase token
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'same-origin', // la cookie de sesión va sola
             body: JSON.stringify(requestBody)
         });
 
@@ -261,14 +200,9 @@ async function handleSendMessage() {
             if (data.message) {
                 alert(data.message);
             }
-            // If unauthorized, refresh auth state
-            if (response.status === 401) {
-                localStorage.removeItem('clientToken');
-                localStorage.removeItem('clientUser');
-                // Also clear Supabase session if available
-                if (typeof SupabaseCore !== 'undefined') {
-                    SupabaseCore.signOut();
-                }
+            // Sesión vencida: volver a consultar
+            if (response.status === 401 && typeof AuthCore !== 'undefined') {
+                await AuthCore.refresh();
                 checkAuthStatus();
             }
         }
@@ -284,7 +218,7 @@ function addMessageToChat(msg, isOwn = false) {
     msgElement.className = 'chat-message';
     msgElement.dataset.id = msg.id;
 
-    if (isOwn || (currentUser && msg.user_id === currentUser.id)) {
+    if (isOwn || (window.currentUser && msg.user_id === window.currentUser.id)) {
         msgElement.style.background = 'rgba(251, 191, 36, 0.1)';
         msgElement.style.padding = '4px 8px';
         msgElement.style.borderRadius = '4px';

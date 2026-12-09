@@ -15,46 +15,12 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit;
 }
 
-// --- EXTREME DEBUGGING ---
-error_log("🔥 [CHECKOUT API] Hit received.");
-$headers = getallheaders();
-$authHeader = $headers['Authorization'] ?? $headers['authorization'] ?? '';
-error_log("🔥 [CHECKOUT API] Auth Header: " . $authHeader);
+// 2. Sesión obligatoria (cookie del servicio de autenticación); responde 401 si no hay
+require_once __DIR__ . '/../../includes/auth-middleware.php';
+$userId = requireAuth()['id'];
 
-// 2. Auth Check (Bearer Token)
-$token = '';
-if (preg_match('/Bearer\s(\S+)/', $authHeader, $matches)) {
-    $token = $matches[1];
-}
-
-// Check PHP Session first
-if (session_status() === PHP_SESSION_NONE)
-    session_start();
-$userId = $_SESSION['user_id'] ?? null;
-error_log("🔥 [CHECKOUT API] Session UserID: " . ($userId ?? 'NULL'));
-
-// Fallback: Decode Supabase JWT
-if (!$userId && $token) {
-    try {
-        $parts = explode('.', $token);
-        if (count($parts) === 3) {
-            $payload = json_decode(base64_decode(str_replace('_', '/', str_replace('-', '+', $parts[1]))), true);
-            if (isset($payload['sub'])) {
-                error_log("🔥 [CHECKOUT API] JWT Decoded. UserID found: " . $payload['sub']);
-                $userId = $payload['sub'];
-            }
-        }
-    } catch (Exception $e) {
-        error_log("🔥 [CHECKOUT API] JWT Error: " . $e->getMessage());
-    }
-}
-
-if (!$userId) {
-    error_log("🔥 [CHECKOUT API] CRITICAL: Unauthorized access attempt.");
-    http_response_code(401);
-    echo json_encode(['success' => false, 'message' => 'Unauthorized. Please login.']);
-    exit;
-}
+// 3. Datos del pedido
+$input = json_decode(file_get_contents('php://input'), true) ?: [];
 
 // 4. Validate Cart Data
 $items = $input['items'] ?? [];

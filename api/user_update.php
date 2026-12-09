@@ -14,8 +14,8 @@ try {
     // 2. Load Dependencies
     // Use Output Buffering to catch any stray echos from includes (like Database connection errors)
     ob_start();
-    $dbFile = '../src/Config/Database.php';
-    $middlewareFile = '../includes/supabase-middleware.php';
+    $dbFile = __DIR__ . '/../src/Config/Database.php';
+    $middlewareFile = __DIR__ . '/../includes/auth-middleware.php';
 
     if (!file_exists($dbFile) || !file_exists($middlewareFile)) {
         throw new Exception("Server configuration error: Missing dependencies");
@@ -30,15 +30,14 @@ try {
         throw new Exception('Method not allowed', 405);
     }
 
-    // 4. Authenticate via Supabase Middleware (Truth Source)
-    // This checks the Bearer token or Cookie and returns the UUID
+    // 4. Sesión del servicio de autenticación (cookie cdl_session)
     $user = requireAuth();
 
     if (!$user || empty($user['id'])) {
         throw new Exception('Unauthorized', 401);
     }
 
-    $supabaseId = $user['id']; // UUID
+    $userId = $user['id']; // UUID
 
     // 5. Get Input
     $input = json_decode(file_get_contents('php://input'), true);
@@ -65,7 +64,7 @@ try {
 
     $result = $stmt->execute([
         ':name' => $name,
-        ':uid' => $supabaseId
+        ':uid' => $userId
     ]);
 
     // Optional: If you had a users/clientes sync, you would do it here.

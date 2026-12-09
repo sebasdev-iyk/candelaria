@@ -1,5 +1,5 @@
 <?php
-require_once '../../includes/supabase-middleware.php';
+require_once __DIR__ . '/../../includes/auth-middleware.php';
 $isGuest = !isAuthenticated();
 ?>
 <!DOCTYPE html>
@@ -908,24 +908,6 @@ $isGuest = !isAuthenticated();
                 updateReservationUI(window.currentUser);
             }
 
-            // Helper to get access token (Supabase or legacy)
-            function getAccessToken() {
-                // Try Supabase token from cookies
-                const cookies = document.cookie.split(';');
-                for (let cookie of cookies) {
-                    const [name, value] = cookie.trim().split('=');
-                    if (name === 'sb-access-token' && value) {
-                        return decodeURIComponent(value);
-                    }
-                }
-                // Fallback to SupabaseCore if available
-                if (typeof SupabaseCore !== 'undefined' && SupabaseCore.getAccessToken) {
-                    return SupabaseCore.getAccessToken();
-                }
-                // Fallback to legacy token
-                return localStorage.getItem('clientToken');
-            }
-
             // ============================================
             // AUTHENTICATION FUNCTIONS REMOVED
             // (Handled by global auth-header.js)
@@ -1425,12 +1407,6 @@ $isGuest = !isAuthenticated();
                     return;
                 }
 
-                const token = getAccessToken();
-                if (!token) {
-                    showToast('No se encontró token de autenticación', 'error');
-                    return;
-                }
-
                 const formData = {
                     habitacion_id: parseInt(document.getElementById('selected-room-id').value),
                     hospedaje_id: parseInt(hotelId),
@@ -1443,11 +1419,8 @@ $isGuest = !isAuthenticated();
                 try {
                     const res = await fetch('../../api/reservar.php', {
                         method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'Authorization': `Bearer ${token}`
-                        },
-                        credentials: 'include', // Include cookies for Supabase
+                        headers: { 'Content-Type': 'application/json' },
+                        credentials: 'same-origin', // la cookie de sesión va sola
                         body: JSON.stringify(formData)
                     });
 
@@ -1652,25 +1625,13 @@ $isGuest = !isAuthenticated();
                     return;
                 }
 
-                const token = getAccessToken();
                 const comment = document.getElementById('rate-comment').value;
-
-                // DEBUG LOGS
-                console.log('[DEBUG] Enviando calificacion:', {
-                    hospedaje_id: parseInt(hotelId),
-                    puntuacion: userRating,
-                    comentario: comment,
-                    token: token ? 'Token existe' : 'Token NO existe'
-                });
 
                 try {
                     const res = await fetch('../../api/calificaciones.php', {
                         method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'Authorization': `Bearer ${token}`
-                        },
-                        credentials: 'include', // Include cookies for Supabase
+                        headers: { 'Content-Type': 'application/json' },
+                        credentials: 'same-origin', // la cookie de sesión va sola
                         body: JSON.stringify({
                             hospedaje_id: parseInt(hotelId),
                             puntuacion: userRating,
@@ -1775,7 +1736,6 @@ $isGuest = !isAuthenticated();
     </div>
 
     <script>
-        // Inline Login Logic
         document.addEventListener('DOMContentLoaded', () => {
             // Mobile Menu Logic
             const menuBtn = document.getElementById('mobile-menu-btn');
@@ -1787,71 +1747,32 @@ $isGuest = !isAuthenticated();
                 });
             }
 
+            // Inicio de sesión con correo desde la pantalla de bloqueo
             const inlineForm = document.getElementById('inline-login-form');
             if (inlineForm) {
                 inlineForm.addEventListener('submit', async (e) => {
                     e.preventDefault();
                     const email = document.getElementById('inline-email').value;
                     const password = document.getElementById('inline-password').value;
-
                     if (!email || !password) return;
 
-                    try {
-                        // Reuse Supabase Logic
-                        if (typeof SupabaseCore === 'undefined') {
-                            console.error('SupabaseCore missing');
-                            return;
-                        }
-
-                        const { data, error } = await SupabaseCore.signInWithEmail(email, password);
-
-                        if (error) {
-                            alert('Error: ' + error.message);
-                            return;
-                        }
-
-                        if (data.user) {
-                            location.reload();
-                        }
-                    } catch (err) {
-                        console.error('Inline Login Error', err);
-                        alert('Error al iniciar sesión');
+                    const { error } = await AuthCore.signInWithEmail(email, password, true);
+                    if (error) {
+                        alert(error.message);
+                        return;
                     }
+                    location.reload(); // PHP vuelve a pintar la página ya con sesión
                 });
             }
         });
 
-        // Custom Social Login for Hotel Page
+        // Google / Facebook: vuelve a esta misma página (con su ?id=) ya con sesión
         window.handleHotelSocialLogin = async function (provider) {
-            if (typeof SupabaseCore === 'undefined') {
-                console.error("SupabaseCore NOT defined");
-                alert('Error: Sistema de autenticación no cargado.');
-                return;
-            }
-
-            try {
-                const currentUrl = window.location.href;
-                console.log("📍 Current URL (to use as redirect):", currentUrl);
-
-                if (provider === 'google') {
-                    await SupabaseCore.signInWithGoogle(currentUrl);
-                } else if (provider === 'facebook') {
-                    await SupabaseCore.signInWithFacebook(currentUrl);
-                }
-            } catch (e) {
-                console.error('❌ Social Login Error:', e);
-                alert('Error al conectar con ' + provider);
-            }
+            const { error } = provider === 'facebook'
+                ? await AuthCore.signInWithFacebook()
+                : await AuthCore.signInWithGoogle();
+            if (error) alert(error.message);
         }
-
-        // Auto-Reload on Social Login Return
-        window.addEventListener('supabase-auth-change', (e) => {
-            const loginOverlay = document.querySelector('.login-overlay-backdrop');
-            if (loginOverlay && e.detail && e.detail.event === 'SIGNED_IN' && e.detail.user) {
-                console.log("✅ [HOTEL] User Signed In & Overlay Present. Reloading...");
-                window.location.reload();
-            }
-        });
     </script>
 </body>
 

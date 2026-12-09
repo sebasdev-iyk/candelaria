@@ -39,11 +39,11 @@
             <!-- Success Message (Hidden) -->
             <div id="success-message" class="hidden mt-6 p-4 bg-green-50 border border-green-200 rounded-xl">
                 <p class="text-green-800 text-sm font-medium">✓ Si el email existe, recibirás instrucciones para recuperar tu contraseña</p>
-                <div id="debug-link-container" class="mt-2"></div>
             </div>
         </div>
     </div>
 
+    <script src="assets/js/auth-core.js"></script>
     <script>
         lucide.createIcons();
 
@@ -56,31 +56,13 @@
             btn.textContent = 'Enviando...';
 
             try {
-                const apiBase = window.location.origin + '/candelaria/api/';
-                const response = await fetch(apiBase + 'profile.php', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ action: 'forgot_password', email })
-                });
-
-                const data = await response.json();
-
-                if (data.success) {
-                    document.getElementById('forgot-password-form').classList.add('hidden');
-                    const successMsg = document.getElementById('success-message');
-                    successMsg.classList.remove('hidden');
-
-                    // Debug link (remove in production)
-                    if (data.debug_link) {
-                        document.getElementById('debug-link-container').innerHTML = 
-                            `<a href="${data.debug_link}" class="text-blue-600 underline text-xs">Link de recuperación (solo desarrollo)</a>`;
-                    }
+                const { error } = await AuthCore.forgotPassword(email);
+                if (error) {
+                    alert(error.message);
                 } else {
-                    alert(data.message || 'Error al procesar la solicitud');
+                    document.getElementById('forgot-password-form').classList.add('hidden');
+                    document.getElementById('success-message').classList.remove('hidden');
                 }
-            } catch (error) {
-                console.error(error);
-                alert('Error de conexión. Intenta de nuevo.');
             } finally {
                 btn.disabled = false;
                 btn.textContent = 'Enviar instrucciones';

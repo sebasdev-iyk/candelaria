@@ -9,9 +9,9 @@ if ($_SERVER['REQUEST_METHOD'] == 'OPTIONS') {
     exit();
 }
 
-// Include database and Supabase auth middleware
-include_once '../src/Config/Database.php';
-include_once '../includes/supabase-middleware.php';
+// Base de datos y sesión (servicio de autenticación)
+include_once __DIR__ . '/../src/Config/Database.php';
+include_once __DIR__ . '/../includes/auth-middleware.php';
 use Config\Database;
 
 $database = new Database();
@@ -35,16 +35,6 @@ function writeChatMessages($file, $messages)
 {
     file_put_contents($file, json_encode($messages, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
 }
-
-// Helper: Validate Supabase token (uses middleware)
-// This function is now a wrapper around the Supabase middleware
-function validateSupabaseUser()
-{
-    return optionalAuth(); // Returns user data or null
-}
-
-// Note: getAuthHeader is now handled by supabase-middleware.php
-// via getSupabaseToken() which checks cookies and Authorization header
 
 // Generate a random color for new users
 function getUserColor($name)
@@ -82,20 +72,19 @@ if ($method === 'GET' && $action === 'messages') {
     ]);
 
 } elseif ($method === 'POST' && $action === 'send') {
-    // Send a message (requires Supabase auth)
-    $supabaseUser = validateSupabaseToken();
+    // Enviar mensaje (requiere sesión)
+    $authUser = optionalAuth();
 
-    if (!$supabaseUser) {
+    if (!$authUser) {
         http_response_code(401);
         echo json_encode(['success' => false, 'message' => 'Debes iniciar sesión para enviar mensajes', 'requiresAuth' => true]);
         exit();
     }
 
-    // Map Supabase user to expected format
     $user = [
-        'id' => $supabaseUser['id'], // UUID string
-        'nombre' => $supabaseUser['name'] ?? $supabaseUser['email'],
-        'email' => $supabaseUser['email']
+        'id' => $authUser['id'], // UUID string
+        'nombre' => $authUser['name'] ?? $authUser['email'],
+        'email' => $authUser['email']
     ];
 
     // Parse request body
@@ -131,11 +120,11 @@ if ($method === 'GET' && $action === 'messages') {
         }
     }
 
-    // Create new message with Supabase user data
+    // Nuevo mensaje con los datos del usuario
     $userName = $user['nombre'];
     $newMessage = [
         'id' => $lastId + 1,
-        'user_id' => $user['id'], // Supabase UUID
+        'user_id' => $user['id'], // UUID del usuario
         'user' => $userName,
         'message' => $messageText,
         'color' => getUserColor($userName),

@@ -475,7 +475,7 @@ $recommendations = array_filter($allStreams, fn($s) => $s['id'] !== ($currentStr
 
             <div class="chat-input-area">
                 <?php
-                $isLoggedIn = isset($_COOKIE['sb-access-token']) && !empty($_COOKIE['sb-access-token']);
+                $isLoggedIn = isAuthenticated();
                 if ($isLoggedIn):
                     ?>
                     <input type="text" id="chat-input" class="chat-input text-white" placeholder="Enviar mensaje..."

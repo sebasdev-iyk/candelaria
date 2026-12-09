@@ -3,34 +3,21 @@
  * Global Auth Header Component
  * Theme: Light (Clean/Modern)
  */
-require_once __DIR__ . '/auth_config.php';
+// Sesión: servicio propio microservisiosPHP/auth (cookie cdl_session). Ver includes/auth-middleware.php
+require_once __DIR__ . '/auth-middleware.php';
 
 function getAuthModalHTML()
 {
-    // Client IDs for JS
-    $googleClientId = GOOGLE_CLIENT_ID;
-    $fbAppId = FB_APP_ID;
-
-    // Base URL for links
-    $baseUrl = defined('BASE_URL') ? BASE_URL : '/candelaria/';
-
-    // Check login state to conditionally render Google One Tap
-    $canShowGoogleOneTap = !isset($_COOKIE['sb-access-token']) || empty($_COOKIE['sb-access-token']);
-
-    $googleSDKBlock = '';
-    if ($canShowGoogleOneTap) {
-        $googleSDKBlock = <<<GSDK
-    <!-- Legacy Google SDK (fallback) -->
-    <script src="https://accounts.google.com/gsi/client" async defer></script>
-    <div id="g_id_onload"
-         data-client_id="{$googleClientId}"
-         data-context="signin"
-         data-ux_mode="popup"
-         data-callback="handleGoogleCredentialResponse"
-         data-auto_select="false">
-    </div>
-GSDK;
+    // Algunas páginas lo imprimen y el footer también: solo se imprime una vez por página
+    static $printed = false;
+    if ($printed) {
+        return '';
     }
+    $printed = true;
+
+    $baseUrl = '/candelaria/';
+    $authCoreVersion = @filemtime(__DIR__ . '/../assets/js/auth-core.js') ?: 1;
+    $hasSession = authUser() !== null ? 'true' : 'false';
 
     return <<<HTML
     <!-- Auth Modal (Light Theme) -->
@@ -127,7 +114,7 @@ GSDK;
                                     </div>
                                     <div>
                                         <label for="email-register-password" class="sr-only">Contraseña</label>
-                                        <input type="password" id="email-register-password" required class="block w-full rounded-xl border-gray-300 bg-gray-50 p-3 text-gray-900 placeholder-gray-400 focus:border-purple-500 focus:ring-purple-500 sm:text-sm" placeholder="Contraseña (mín. 6 caracteres)">
+                                        <input type="password" id="email-register-password" required class="block w-full rounded-xl border-gray-300 bg-gray-50 p-3 text-gray-900 placeholder-gray-400 focus:border-purple-500 focus:ring-purple-500 sm:text-sm" minlength="8" placeholder="Contraseña (mín. 8 caracteres)">
                                     </div>
                                     <button type="submit" class="w-full rounded-xl bg-candelaria-purple py-3 text-sm font-bold text-white hover:bg-purple-800 transition-colors">
                                         Crear Cuenta
@@ -158,22 +145,17 @@ GSDK;
     <!-- Simple Toast Notification Container -->
     <div id="toast-container" class="fixed bottom-5 right-5 z-[200] flex flex-col gap-2"></div>
 
-    <!-- Supabase SDK -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="/candelaria/assets/js/supabase-core.js?v=<?= time() ?>"></script>
-
-    {$googleSDKBlock}
-
-    <!-- Facebook SDK -->
-    <!-- Facebook SDK Removed -->
+    <!-- Sesión (servicio propio de autenticación) -->
+    <script>window.AUTH_HAS_SESSION = {$hasSession};</script>
+    <script src="/candelaria/assets/js/auth-core.js?v={$authCoreVersion}"></script>
     HTML;
 }
 
 function getAuthButtonHTML()
 {
-    // --- SERVER-SIDE AUTH CHECK (SSR) ---
-    // Read Supabase cookie to determine initial state
-    $isLoggedIn = isset($_COOKIE['sb-access-token']) && !empty($_COOKIE['sb-access-token']);
+    // --- Estado inicial desde el servidor (sesión del servicio de autenticación) ---
+    $authUser = authUser();
+    $isLoggedIn = $authUser !== null;
 
     // CSS classes for visibility
     $loginClass = $isLoggedIn ? 'hidden' : 'flex';
@@ -184,30 +166,18 @@ function getAuthButtonHTML()
     $loginStyle = $isLoggedIn ? 'display:none;' : '';
     $profileStyle = $isLoggedIn ? '' : 'display:none;';
 
-    // If logged in, try to get basic info from JWT
     $userName = 'Usuario';
     $userEmail = '';
-
     if ($isLoggedIn) {
-        try {
-            $parts = explode('.', $_COOKIE['sb-access-token']);
-            if (count($parts) === 3) {
-                $payload = json_decode(base64_decode(str_replace(['-', '_'], ['+', '/'], $parts[1])), true);
-                if (isset($payload['email']))
-                    $userEmail = htmlspecialchars($payload['email']);
-                if (isset($payload['user_metadata']['full_name'])) {
-                    $userName = htmlspecialchars(explode(' ', $payload['user_metadata']['full_name'])[0]);
-                } elseif (isset($payload['user_metadata']['name'])) {
-                    $userName = htmlspecialchars(explode(' ', $payload['user_metadata']['name'])[0]);
-                } elseif (!empty($userEmail)) {
-                    $userName = htmlspecialchars(explode('@', $userEmail)[0]);
-                }
-            }
-        } catch (Exception $e) { /* Ignore parsing errors */
-        }
+        $userEmail = htmlspecialchars((string) $authUser['email']);
+        $firstName = trim(explode(' ', trim((string) $authUser['name']))[0] ?? '');
+        $userName = htmlspecialchars($firstName !== '' ? $firstName : 'Usuario');
     }
 
     $avatarUrl = 'https://ui-avatars.com/api/?name=' . urlencode($userName) . '&background=4c1d95&color=fff';
+    if ($isLoggedIn && !empty($authUser['picture'])) {
+        $avatarUrl = htmlspecialchars((string) $authUser['picture']);
+    }
 
     return <<<HTML
     <div id="auth-header-container" class="relative" style="view-transition-name: auth-container;">
@@ -249,12 +219,16 @@ function getAuthButtonHTML()
         </div>
     </div>
     HTML;
-    HTML;
 }
 
 function getAuthJS()
 {
-    // Fix: Add showToast function and simple close logic
+    static $printed = false;
+    if ($printed) {
+        return '';
+    }
+    $printed = true;
+
     return <<<SCRIPT
     <!-- Google Analytics 4 -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-QX9MYN69SZ"></script>
@@ -266,101 +240,29 @@ function getAuthJS()
     </script>
 
     <script>
-    // --- Auth State Management ---
-    
+    // --- Estado de sesión ---
+    // PHP ya pintó el botón según la cookie; aquí se confirma con el servicio (AuthCore.ready).
     async function initAuth() {
-        console.log('[Auth] initAuth called');
-        
-        // The server (PHP) has already rendered the initial state based on cookies.
-        // JS will now "hydrate" the state with fresh data from Supabase/LocalStorage without layout shift.
-        
-        // Fallback to legacy localStorage if cookie was missing but LS exists
-        const cachedUserStr = localStorage.getItem('candelaria_user');
-        
-        // STEP 1: Fast Client-Side Hydration
-        if (cachedUserStr) {
-            try {
-                const userData = JSON.parse(cachedUserStr);
-                // Only update if server didn't already render logged in state
-                // Or to update avatar/name with latest cached info
-                showLoggedInState(userData); 
-            } catch(e) {}
-        }
-        
-        // STEP 2: Verify with Supabase in background (async)
-        if (typeof SupabaseCore !== 'undefined') {
-            try {
-                // getCurrentUser returns { user, error }, not just user
-                const result = await SupabaseCore.getCurrentUser();
-                const supabaseUser = result.user || result; // Handle both formats
-                
-                console.log('[Auth] Supabase user result:', supabaseUser);
-                
-                if (supabaseUser && supabaseUser.id) {
-                    const userData = {
-                        id: supabaseUser.id,
-                        name: supabaseUser.user_metadata?.full_name || supabaseUser.user_metadata?.name || supabaseUser.email?.split('@')[0] || 'Usuario',
-                        email: supabaseUser.email || 'Email no disponible',
-                        picture: supabaseUser.user_metadata?.avatar_url || supabaseUser.user_metadata?.picture || null,
-                        provider: 'supabase'
-                    };
-                    
-                    // Sync to localStorage
-                    localStorage.setItem('candelaria_user', JSON.stringify(userData));
-                    
-                    window.currentUser = userData;
-                    showLoggedInState(userData);
-                    console.log('[Auth] Supabase session active & synced.', userData.email);
-                    if (typeof lucide !== 'undefined') lucide.createIcons();
-                    setupEmailAuthForms();
-                    return;
-                } else {
-                    // Supabase says no session
-                    // Only clear if we were previously thought to be logged in
-                    if (cachedUserStr) {
-                        console.log('[Auth] Session invalid/expired - clearing state');
-                        // Optional: Don't auto-logout immediately to avoid jarring experience if network blip
-                        // But for security, usually we should.
-                        // For now, let's keep UI stable if LS exists, assuming offline support or valid token.
-                    }
-                }
-            } catch (e) {
-                console.log('[Auth] Error checking Supabase session:', e);
-            }
-        }
-        
-        // If we reach here and have no cached user and no supabase user, ensure logged out state is clean
-        if (!cachedUserStr && !window.currentUser) {
-             // Only force update if PHP rendered logged in state erroneously (rare)
-             // showLoggedOutState(); 
-        }
-        
-        // Setup email auth forms
         setupEmailAuthForms();
-        
+
+        if (typeof AuthCore !== 'undefined') {
+            const user = await AuthCore.ready;
+            if (user) showLoggedInState(user);
+            else showLoggedOutState();
+
+            // Inicios/cierres de sesión posteriores (formulario de correo, perfil, etc.)
+            window.addEventListener('auth-change', (e) => {
+                if (e.detail) showLoggedInState(e.detail);
+                else showLoggedOutState();
+            });
+        }
+
         if (typeof lucide !== 'undefined') lucide.createIcons();
     }
 
     function showLoggedInState(user) {
         window.currentUser = user; // Ensure global sync
         // console.log('[Auth] Showing logged in state for:', user?.email);
-        
-        // --- FIX: Remove Google One Tap if present ---
-        try {
-            if (typeof google !== 'undefined' && google.accounts && google.accounts.id) {
-                google.accounts.id.cancel();
-            }
-            const gId = document.getElementById('g_id_onload');
-            if (gId) {
-                gId.parentNode.removeChild(gId);
-            }
-            // Force remove any container Google might have created
-            const layers = document.querySelectorAll('[id^="credential_picker_container"]');
-            layers.forEach(layer => layer.remove());
-        } catch (e) {
-            console.log('[Auth] Error clearing Google prompt:', e);
-        }
-        // ---------------------------------------------
         
         const btnLogin = document.getElementById('auth-btn-login');
         const btnLoginMobile = document.getElementById('auth-btn-login-mobile');
@@ -464,162 +366,40 @@ function getAuthJS()
         }, 300);
     }
 
-    // --- Logout ---
+    // --- Cerrar sesión ---
     window.handleLogout = async function() {
-        if(confirm('¿Estás seguro de cerrar sesión?')) {
-            console.log('[Auth] Starting logout...');
-            
-            // Clear Supabase session first (priority)
-            if (typeof SupabaseCore !== 'undefined') {
-                try {
-                    await SupabaseCore.signOut();
-                    console.log('[Auth] Supabase session cleared');
-                } catch (e) {
-                    console.error('[Auth] Error clearing Supabase session:', e);
-                }
-            }
-            
-            // Clear ALL localStorage items related to auth
-            localStorage.removeItem('candelaria_user');
-            localStorage.removeItem('clientToken');
-            localStorage.removeItem('clientUser');
-            
-            // Clear Supabase cookies manually as backup
-            document.cookie = 'sb-access-token=; path=/; max-age=0';
-            document.cookie = 'sb-refresh-token=; path=/; max-age=0';
-            
-            // Also logout from Google if possible
-            if (typeof google !== 'undefined' && google.accounts) {
-                google.accounts.id.disableAutoSelect();
-            }
-            // Logout Facebook
-            if (typeof FB !== 'undefined') {
-                try { FB.logout(); } catch(e) {}
-            }
-            
-            // Force UI update BEFORE reload
-            showLoggedOutState();
-            
-            showToast('Has cerrado sesión correctamente', 'info');
-            
-            // Reload page to fully clear state
-            setTimeout(() => location.reload(), 800);
+        if (!confirm('¿Estás seguro de cerrar sesión?')) return;
+
+        if (typeof AuthCore !== 'undefined') {
+            await AuthCore.signOut();
         }
+        // Restos de los sistemas anteriores (Supabase / login antiguo)
+        ['candelaria_user', 'clientToken', 'clientUser'].forEach(k => localStorage.removeItem(k));
+
+        showLoggedOutState();
+        showToast('Has cerrado sesión correctamente', 'info');
+        setTimeout(() => location.reload(), 800);
     }
 
-    // --- Google Login Handler (Supabase OAuth) ---
+    // --- Google / Facebook: el servicio redirige al proveedor y vuelve a esta misma página ---
     window.handleGoogleLogin = async function() {
-        console.log('[Auth] Google login button clicked');
-        
-        // Use Supabase OAuth for Google login
-        if (typeof SupabaseCore !== 'undefined') {
-            try {
-                showToast('Redirigiendo a Google...', 'info');
-                await SupabaseCore.signInWithGoogle();
-                // This will redirect to Google OAuth
-                return;
-            } catch (e) {
-                console.error('[Auth] Supabase Google login error:', e);
-                showToast('Error al conectar con Google. Intenta de nuevo.', 'error');
-            }
-        } else {
-            console.warn('[Auth] SupabaseCore not loaded, falling back to legacy Google SDK');
-            // Fallback to legacy Google SDK
-            handleLegacyGoogleLogin();
-        }
-    }
-
-    // --- Facebook Login Handler (Supabase) ---
-    window.handleFacebookLogin = async function() {
-        console.log('[Auth] Facebook login button clicked');
-        
-        if (typeof SupabaseCore !== 'undefined') {
-            try {
-                showToast('Redirigiendo a Facebook...', 'info');
-                await SupabaseCore.signInWithFacebook();
-                return;
-            } catch (e) {
-                console.error('[Auth] Supabase Facebook login error:', e);
-                showToast('Error al conectar con Facebook. Intenta de nuevo.', 'error');
-            }
-        } else {
-             showToast('Error: Sistema de autenticación no cargado. Recarga la página.', 'error');
-        }
-    }
-    
-    // Legacy Google login (fallback)
-    function handleLegacyGoogleLogin() {
-        if (typeof google === 'undefined' || !google.accounts) {
-            showToast('Cargando Google... Espera un momento y vuelve a intentar.', 'warning');
-            setTimeout(() => location.reload(), 2000);
+        if (typeof AuthCore === 'undefined') {
+            showToast('Error: el inicio de sesión no cargó. Recarga la página.', 'error');
             return;
         }
+        showToast('Redirigiendo a Google...', 'info');
+        await AuthCore.signInWithGoogle();
+    }
 
-        try {
-            google.accounts.id.initialize({
-                client_id: '<?= GOOGLE_CLIENT_ID ?>',
-                callback: handleGoogleCredentialResponse,
-                auto_select: false
-            });
-
-            google.accounts.id.prompt((notification) => {
-                if (notification.isNotDisplayed()) {
-                    console.log('Google prompt not displayed:', notification.getNotDisplayedReason());
-                    
-                    const googleBtnContainer = document.createElement('div');
-                    googleBtnContainer.id = 'google-signin-btn-temp';
-                    googleBtnContainer.style.cssText = 'position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 9999; background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 20px rgba(0,0,0,0.3);';
-                    
-                    const closeBtn = document.createElement('button');
-                    closeBtn.textContent = '✕';
-                    closeBtn.style.cssText = 'position: absolute; top: 10px; right: 10px; background: none; border: none; font-size: 20px; cursor: pointer;';
-                    closeBtn.onclick = () => document.body.removeChild(googleBtnContainer);
-                    
-                    googleBtnContainer.appendChild(closeBtn);
-                    document.body.appendChild(googleBtnContainer);
-                    
-                    google.accounts.id.renderButton(googleBtnContainer, {
-                        theme: 'outline',
-                        size: 'large',
-                        text: 'continue_with',
-                        shape: 'rectangular'
-                    });
-                }
-            });
-        } catch (e) {
-            console.error('Google login error:', e);
-            showToast('Error al iniciar Google. Revisa tu conexión.', 'error');
+    window.handleFacebookLogin = async function() {
+        if (typeof AuthCore === 'undefined') {
+            showToast('Error: el inicio de sesión no cargó. Recarga la página.', 'error');
+            return;
         }
+        const { error } = await AuthCore.signInWithFacebook();
+        if (error) showToast(error.message, 'warning');
+        else showToast('Redirigiendo a Facebook...', 'info');
     }
-
-    // Callback from Google
-    window.handleGoogleCredentialResponse = function(response) {
-        // Decode JWT
-        const responsePayload = parseJwt(response.credential);
-        
-        // Save User
-        const user = {
-            name: responsePayload.name,
-            email: responsePayload.email,
-            picture: responsePayload.picture,
-            provider: 'google'
-        };
-        
-        loginUser(user);
-    }
-
-    function parseJwt (token) {
-        var base64Url = token.split('.')[1];
-        var base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
-        var jsonPayload = decodeURIComponent(window.atob(base64).split('').map(function(c) {
-            return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
-        }).join(''));
-
-        return JSON.parse(jsonPayload);
-    }
-
-    // --- Legacy Facebook Handler Removed ---
-    // (Consolidated with Supabase handler above)
 
     // --- Email Auth Toggle ---
     window.toggleEmailAuth = function(mode) {
@@ -635,15 +415,15 @@ function getAuthJS()
         }
     }
 
-    // --- Email Login Handler ---
+    // --- Correo y contraseña ---
     function setupEmailAuthForms() {
         const loginForm = document.getElementById('email-login-form');
         const registerForm = document.getElementById('email-register-form');
 
-        if (loginForm) {
+        if (loginForm && !loginForm.dataset.ready) {
+            loginForm.dataset.ready = '1';
             loginForm.addEventListener('submit', async (e) => {
                 e.preventDefault();
-                
                 const email = document.getElementById('email-login-input').value.trim();
                 const password = document.getElementById('email-login-password').value;
 
@@ -651,47 +431,25 @@ function getAuthJS()
                     showToast('Por favor completa todos los campos', 'warning');
                     return;
                 }
-
-                if (typeof SupabaseCore === 'undefined') {
-                    showToast('Error: Sistema de autenticación no cargado', 'error');
+                if (typeof AuthCore === 'undefined') {
+                    showToast('Error: el inicio de sesión no cargó. Recarga la página.', 'error');
                     return;
                 }
 
-                try {
-                    // showToast('Iniciando sesión...', 'info');
-                    const { data, error } = await SupabaseCore.signInWithEmail(email, password);
-
-                    if (error) throw error;
-
-                    if (data.user) {
-                        const user = {
-                            id: data.user.id,
-                            name: data.user.user_metadata?.full_name || data.user.user_metadata?.name || email.split('@')[0],
-                            email: data.user.email,
-                            picture: data.user.user_metadata?.avatar_url || null,
-                            provider: 'email'
-                        };
-                        loginUser(user);
-                        showToast('¡Bienvenido de nuevo!', 'success');
-                    }
-                } catch (error) {
-                    console.error('Login error:', error);
-                    let msg = error.message || 'Error al iniciar sesión.';
-                    
-                    // Supabase Error Translations
-                    if (msg.includes('Invalid login')) msg = 'Correo o contraseña incorrectos.';
-                    if (msg.includes('Email not confirmed')) msg = 'Debes confirmar tu correo electrónico primero.';
-                    if (msg.includes('rate limit')) msg = 'Demasiados intentos. Espera unos minutos.';
-
-                    showToast(msg, 'error');
+                const { user, error } = await AuthCore.signInWithEmail(email, password, true);
+                if (error) {
+                    showToast(error.message, 'error');
+                    return;
                 }
+                closeAuthModal();
+                showToast('¡Bienvenido ' + user.name.split(' ')[0] + '!', 'success');
             });
         }
 
-        if (registerForm) {
+        if (registerForm && !registerForm.dataset.ready) {
+            registerForm.dataset.ready = '1';
             registerForm.addEventListener('submit', async (e) => {
                 e.preventDefault();
-                
                 const name = document.getElementById('email-register-name').value.trim();
                 const email = document.getElementById('email-register-input').value.trim();
                 const password = document.getElementById('email-register-password').value;
@@ -700,98 +458,25 @@ function getAuthJS()
                     showToast('Por favor completa todos los campos', 'warning');
                     return;
                 }
-
-                if (password.length < 6) {
-                    showToast('La contraseña debe tener al menos 6 caracteres', 'warning');
+                if (password.length < 8) {
+                    showToast('La contraseña debe tener al menos 8 caracteres', 'warning');
+                    return;
+                }
+                if (typeof AuthCore === 'undefined') {
+                    showToast('Error: el inicio de sesión no cargó. Recarga la página.', 'error');
                     return;
                 }
 
-                if (typeof SupabaseCore === 'undefined') {
-                    showToast('Error: Sistema de autenticación no cargado', 'error');
+                showToast('Creando cuenta...', 'info');
+                const { error } = await AuthCore.signUpWithEmail(name, email, password);
+                if (error) {
+                    showToast(error.message, 'error');
                     return;
                 }
-
-                try {
-                    showToast('Creando cuenta...', 'info');
-                    const { data, error } = await SupabaseCore.signUpWithEmail(email, password, { full_name: name });
-
-                    if (error) throw error;
-
-                    // Check for implicit duplicate (Email Enumeration Protection)
-                    if (data.user && data.user.identities && data.user.identities.length === 0) {
-                        showToast('Este correo ya está registrado. Intenta iniciar sesión.', 'warning');
-                        return;
-                    }
-
-                    // If email confirmation is enabled, session might be null
-                    if (data.user && !data.session) {
-                        showToast('Cuenta creada o ya existente. ¡Revisa tu email!', 'success');
-                        closeAuthModal();
-                    } else if (data.user && data.session) {
-                        const user = {
-                            id: data.user.id,
-                            name: name,
-                            email: email,
-                            picture: null,
-                            provider: 'email'
-                        };
-                        loginUser(user);
-                        showToast('¡Cuenta creada exitosamente!', 'success');
-                    }
-                } catch (error) {
-                    console.error('Register error:', error);
-                    let msg = error.message || 'Error al crear cuenta.';
-                    
-                    // Supabase Error Translations
-                    if (msg.includes('already registered')) msg = 'Este correo ya está registrado.';
-                    if (msg.includes('is invalid')) msg = 'El formato del correo no es válido.';
-                    if (msg.includes('password should be')) msg = 'La contraseña es muy débil.';
-                    if (msg.includes('rate limit')) msg = 'Demasiados intentos. Espera unos minutos.';
-                    
-                    showToast(msg, 'error');
-                }
+                closeAuthModal();
+                showToast('¡Cuenta creada! Te enviamos un correo para verificarla.', 'success');
             });
         }
-    }
-
-    // --- Global Login Finalizer ---
-    async function loginUser(user) {
-        console.log('Logging in user:', user);
-        
-        // 1. Save to Local Storage
-        localStorage.setItem('candelaria_user', JSON.stringify(user));
-        
-        // 2. Feedback (Immediate)
-        closeAuthModal();
-        showToast('Iniciando sesión...', 'info');
-
-        // 3. Backend Sync (Await this to ensure Session is set before UI components react)
-        const apiBase = window.location.origin + '/candelaria/api/';
-        try {
-            const response = await fetch(apiBase + 'auth.php', { 
-                method: 'POST', 
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(user) 
-            });
-            const data = await response.json();
-            console.log('Backend Sync Result:', data);
-            
-            if (!data.success) {
-                console.warn('Backend sync warning:', data);
-            }
-        } catch (error) {
-            console.error('Error syncing session:', error);
-            // We proceed anyway so client-side works
-        }
-        
-        // 4. Update UI & Fire Events (Now safe to call Cart Sync)
-        showLoggedInState(user);
-        
-        if (typeof lucide !== 'undefined') {
-            lucide.createIcons();
-        }
-        
-        showToast('¡Bienvenido ' + user.name.split(' ')[0] + '! Sesión iniciada.', 'success');
     }
 
     // --- Toast Notification System ---

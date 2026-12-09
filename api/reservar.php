@@ -27,7 +27,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'OPTIONS') {
 }
 
 include_once '../src/Config/Database.php';
-include_once '../includes/supabase-middleware.php';
+include_once __DIR__ . '/../includes/auth-middleware.php';
 use Config\Database;
 
 $database = new Database();
@@ -75,10 +75,10 @@ if ($method == 'GET') {
     }
 
 } elseif ($method == 'POST') {
-    // Require Supabase authentication
-    $supabaseUser = requireAuth(); // Dies with 401 if not authenticated
+    // Sesión obligatoria (responde 401 si no hay)
+    $authUser = requireAuth();
 
-    // $supabaseUser contains: id (UUID), email, name, picture, provider
+    // $authUser: id (UUID), email, name, picture
 
     $data = json_decode(file_get_contents("php://input"));
 
@@ -138,7 +138,7 @@ if ($method == 'GET') {
 
         $precio_total = floatval($room['precio_noche']) * $noches;
 
-        // Create reservation using Supabase user_id (UUID)
+        // La reserva guarda el id (UUID) del usuario del servicio de autenticación
         $query = "INSERT INTO reservaciones 
                   (user_id, habitacion_id, hospedaje_id, fecha_entrada, fecha_salida, num_huespedes, precio_total, notas, estado, user_email, user_name)
                   VALUES 
@@ -146,9 +146,9 @@ if ($method == 'GET') {
 
         $stmt = $db->prepare($query);
 
-        $user_id = $supabaseUser['id']; // UUID string
-        $user_email = $supabaseUser['email'];
-        $user_name = $supabaseUser['name'];
+        $user_id = $authUser['id']; // UUID string
+        $user_email = $authUser['email'];
+        $user_name = $authUser['name'];
         $habitacion_id = $data->habitacion_id;
         $hospedaje_id = $data->hospedaje_id;
         $fecha_entrada = $data->fecha_entrada;
@@ -177,9 +177,9 @@ if ($method == 'GET') {
                 "noches" => $noches,
                 "estado" => "pendiente",
                 "user" => [
-                    "id" => $supabaseUser['id'],
-                    "email" => $supabaseUser['email'],
-                    "name" => $supabaseUser['name']
+                    "id" => $authUser['id'],
+                    "email" => $authUser['email'],
+                    "name" => $authUser['name']
                 ]
             ]);
         } else {
