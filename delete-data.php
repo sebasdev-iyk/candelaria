@@ -1,11 +1,3 @@
-<?php
-// delete-data.php
-$headerDepth = 0;
-if (file_exists('includes/standard-header.php')) {
-    require_once 'includes/standard-header.php';
-}
-?>
-
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -23,6 +15,13 @@ if (file_exists('includes/standard-header.php')) {
     </style>
 </head>
 <body class="bg-slate-100">
+    <?php
+    // delete-data.php — la cabecera va dentro de <body> (antes se imprimía antes de <!DOCTYPE html>)
+    $headerDepth = 0;
+    if (file_exists('includes/standard-header.php')) {
+        require_once 'includes/standard-header.php';
+    }
+    ?>
 
     <main class="max-w-4xl mx-auto px-6 py-12">
         <div class="text-center mb-12">
