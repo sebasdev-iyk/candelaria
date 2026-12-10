@@ -1,50 +1,7 @@
 <?php
-// candelaria/tienda/producto.php
-
-// --- EXTREME DEBUGGING ---
-ini_set('display_errors', 0); // Changed to 0 to prevent HTML breakage
-error_reporting(E_ALL);
-
-// Authentication Check
-require_once __DIR__ . '/../includes/auth-middleware.php';
-$isGuest = !isAuthenticated();
-
-$id = $_GET['id'] ?? 0;
-$product = null;
-
-try {
-    // 1. Clase de conexión del propio sitio (lee el .env)
-    require_once __DIR__ . '/../src/Config/Database.php';
-
-    // 2. Connect
-    $database = new Config\Database();
-    $pdo = $database->connect('mipuno_candelaria');
-    $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-
-    // 3. Fetch Product
-    $stmt = $pdo->prepare("SELECT * FROM tienda_productos WHERE id = ? AND estado = 'activo'");
-    $stmt->execute([$id]);
-    $product = $stmt->fetch(PDO::FETCH_ASSOC);
-
-    if (!$product) {
-        die("Producto no encontrado o eliminado.");
-    }
-
-    // Normalizing data for view
-    $product['imagenes'] = [$product['imagen_principal']]; // Array por si luego hay galería real
-    $product['estrellas'] = 5; // Default/Mock por ahora hasta tener tabla reviews
-    $product['reviews'] = rand(10, 100);
-
-} catch (Throwable $e) {
-    die("Error Base de Datos: " . $e->getMessage());
-}
-
-// Fix image path logic
-// Database stores: "assets/uploads/tienda/foto.jpg"
-// We are in: candelaria/tienda/
-// We need: "../assets/uploads/tienda/foto.jpg"
-$baseImg = !empty($product['imagen_principal']) ? $product['imagen_principal'] : 'assets/placeholder.png';
-$mainImg = '../' . $baseImg;
+// candelaria/tienda/producto.php — el producto llega de /microservisiosPHP/tienda/api/v1/productos/{id}
+require_once __DIR__ . '/../includes/auth-header.php';
+$isGuest = !haySesionVisitante(); // AuthCore lo confirma; si la sesión venció, la página se recarga
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -52,9 +9,7 @@ $mainImg = '../' . $baseImg;
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>
-        <?= htmlspecialchars($product['nombre']) ?> | Candelaria Shop
-    </title>
+    <title>Producto | Candelaria Shop</title>
     <link rel="stylesheet" href="../styles.css">
     <link href="https://cdn.jsdelivr.net/npm/lucide-static@0.321.0/font/lucide.min.css" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
@@ -182,9 +137,7 @@ $mainImg = '../' . $baseImg;
             <nav class="text-sm text-gray-500 mb-6 flex items-center gap-2">
                 <a href="index.php" class="hover:text-purple-600">Tienda</a>
                 <i data-lucide="chevron-right" class="w-4 h-4"></i>
-                <span class="text-gray-900 font-medium truncate">
-                    <?= htmlspecialchars($product['nombre']) ?>
-                </span>
+                <span class="text-gray-900 font-medium truncate" data-campo="nombre"></span>
             </nav>
 
             <!-- Back Button -->
@@ -195,61 +148,32 @@ $mainImg = '../' . $baseImg;
                     Volver a la Tienda
                 </a>
             </div>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-12">
+            <p id="producto-error" class="hidden text-center text-gray-500 py-20">Producto no encontrado o eliminado.</p>
+            <div id="producto" class="hidden grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-12">
 
-                <!-- Galería de Imágenes -->
+                <!-- Imagen -->
                 <div class="space-y-4">
                     <div class="aspect-square bg-gray-100 rounded-2xl overflow-hidden border border-gray-100">
-                        <img src="<?= $mainImg ?>" id="mainImage" class="w-full h-full object-cover"
-                            onload="console.log('✅ [PRODUCT DEBUG] Main Image Loaded:', this.src)"
-                            onerror="console.error('🔥 [PRODUCT DEBUG] Main Image Failed:', this.src)"
-                            alt="Producto Principal">
-                    </div>
-                    <div class="flex gap-4 overflow-x-auto pb-2">
-                        <?php foreach ($product['imagenes'] as $img): ?>
-                            <?php $thumbUrl = '../' . $img; ?>
-                            <button
-                                onclick="document.getElementById('mainImage').src = '<?= $thumbUrl ?>'; console.log('📸 [PRODUCT DEBUG] Switched to:', '<?= $thumbUrl ?>')"
-                                class="w-20 h-20 flex-shrink-0 border-2 border-transparent hover:border-purple-500 rounded-lg overflow-hidden transition-all">
-                                <img src="<?= $thumbUrl ?>" class="w-full h-full object-cover"
-                                    onload="console.log('✅ [PRODUCT DEBUG] Thumb Loaded:', this.src)"
-                                    onerror="console.error('🔥 [PRODUCT DEBUG] Thumb Failed:', this.src)">
-                            </button>
-                        <?php endforeach; ?>
+                        <img id="mainImage" class="w-full h-full object-cover" alt="Producto">
                     </div>
                 </div>
 
                 <!-- Detalles del Producto -->
                 <div>
-                    <h1 class="text-2xl md:text-4xl font-black text-gray-900 mb-2 leading-tight">
-                        <?= htmlspecialchars($product['nombre']) ?>
-                    </h1>
+                    <h1 class="text-2xl md:text-4xl font-black text-gray-900 mb-2 leading-tight" data-campo="nombre"></h1>
 
                     <div class="flex items-center gap-4 mb-6">
-                        <div class="flex text-yellow-400">
-                            <?php for ($i = 0; $i < 5; $i++): ?>
-                                <i data-lucide="star"
-                                    class="w-5 h-5 <?= $i < $product['estrellas'] ? 'fill-current' : 'text-gray-200' ?>"></i>
-                            <?php endfor; ?>
-                        </div>
-                        <span class="text-blue-600 font-medium text-sm hover:underline cursor-pointer">
-                            <?= $product['reviews'] ?> calificaciones
-                        </span>
-                        <span class="text-gray-300">|</span>
                         <span class="text-green-600 font-bold text-sm flex items-center gap-1">
                             <i data-lucide="package-check" class="w-4 h-4"></i> Stock Disponible
                         </span>
                     </div>
 
                     <div class="text-4xl font-bold text-gray-900 mb-6">
-                        S/
-                        <?= number_format($product['precio'], 2) ?>
+                        S/ <span id="precio"></span>
                         <span class="text-sm font-normal text-gray-500 block mt-1">Incluye IGV</span>
                     </div>
 
-                    <div class="prose prose-purple text-gray-600 mb-8">
-                        <?= nl2br(htmlspecialchars($product['descripcion'])) ?>
-                    </div>
+                    <div class="prose prose-purple text-gray-600 mb-8" id="descripcion"></div>
 
                     <!-- Selector de Cantidad y Botón -->
                     <div class="flex flex-col gap-4 mb-8 border-t border-b border-gray-100 py-6">
@@ -257,7 +181,7 @@ $mainImg = '../' . $baseImg;
                             <div class="flex items-center border border-gray-300 rounded-xl w-max">
                                 <button class="px-4 py-2 text-gray-600 hover:bg-gray-100"
                                     onclick="updateQty(-1)">-</button>
-                                <input type="number" id="qty" value="1" min="1" max="<?= $product['stock'] ?>"
+                                <input type="number" id="qty" value="1" min="1"
                                     class="w-12 text-center border-none focus:ring-0 p-0 text-lg font-bold">
                                 <button class="px-4 py-2 text-gray-600 hover:bg-gray-100"
                                     onclick="updateQty(1)">+</button>
@@ -270,17 +194,11 @@ $mainImg = '../' . $baseImg;
                             </button>
                         </div>
 
-                        <?php if (!empty($product['numero_whatsapp'])): ?>
-                            <?php
-                            $waMsg = "Hola, me interesa el producto: " . $product['nombre'] . " (Precio: S/ " . $product['precio'] . ")";
-                            $waLink = "https://wa.me/" . preg_replace('/[^0-9]/', '', $product['numero_whatsapp']) . "?text=" . urlencode($waMsg);
-                            ?>
-                            <a href="<?= $waLink ?>" target="_blank"
-                                class="w-full bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-8 rounded-xl flex items-center justify-center gap-2 transform active:scale-95 transition-all shadow-lg shadow-green-200">
-                                <i data-lucide="message-circle" class="w-5 h-5"></i>
-                                Pedir por WhatsApp
-                            </a>
-                        <?php endif; ?>
+                        <a id="whatsapp" href="#" target="_blank" rel="noopener"
+                            class="hidden w-full bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-8 rounded-xl flex items-center justify-center gap-2 transform active:scale-95 transition-all shadow-lg shadow-green-200">
+                            <i data-lucide="message-circle" class="w-5 h-5"></i>
+                            Pedir por WhatsApp
+                        </a>
                     </div>
 
                     <!-- Beneficios -->
@@ -321,43 +239,60 @@ $mainImg = '../' . $baseImg;
 
     <script src="https://unpkg.com/lucide@latest"></script>
     <script>
-        // Extreme Debugging: Dump Product Info
-        console.group("🔥 [PRODUCT PAGE DEBUG]");
-        console.log("Product ID:", <?= $product['id'] ?>);
-        console.log("Name:", "<?= htmlspecialchars($product['nombre'], ENT_QUOTES) ?>");
-        console.log("Price:", <?= $product['precio'] ?>);
-        console.log("Stock:", <?= $product['stock'] ?>);
-        console.log("Image:", "<?= $mainImg ?>");
-        console.groupEnd();
+        let producto = null;
+
+        // Texto guardado escapado (&amp;...) → texto normal (para el mensaje de WhatsApp y el título)
+        function textoPlano(s) { const t = document.createElement('textarea'); t.innerHTML = s || ''; return t.value; }
+
+        async function cargarProducto() {
+            const id = parseInt(new URLSearchParams(location.search).get('id'), 10);
+            try {
+                const r = await fetch('/microservisiosPHP/tienda/api/v1/productos/' + (id || 0));
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                producto = (await r.json()).item;
+            } catch (e) {
+                document.getElementById('producto-error').classList.remove('hidden');
+                return;
+            }
+            const p = producto;
+            const img = !p.imagen_principal ? '../assets/placeholder.png'
+                : (/^(https?:)?\//.test(p.imagen_principal) ? p.imagen_principal : '../' + p.imagen_principal);
+            document.title = textoPlano(p.nombre) + ' | Candelaria Shop';
+            document.querySelectorAll('[data-campo="nombre"]').forEach(el => el.innerHTML = p.nombre);
+            document.getElementById('mainImage').src = img;
+            document.getElementById('precio').textContent = Number(p.precio).toFixed(2);
+            document.getElementById('descripcion').innerHTML = (p.descripcion || '').replace(/\n/g, '<br>');
+            if (p.stock > 0) document.getElementById('qty').max = p.stock;
+            const tel = (p.numero_whatsapp || '').replace(/[^0-9]/g, '');
+            if (tel) {
+                const msg = `Hola, me interesa el producto: ${textoPlano(p.nombre)} (Precio: S/ ${p.precio})`;
+                const wa = document.getElementById('whatsapp');
+                wa.href = 'https://wa.me/' + tel + '?text=' + encodeURIComponent(msg);
+                wa.classList.remove('hidden');
+            }
+            document.getElementById('producto').classList.remove('hidden');
+            lucide.createIcons();
+        }
 
         lucide.createIcons();
+        cargarProducto();
 
         function updateQty(change) {
             const input = document.getElementById('qty');
             let val = parseInt(input.value) + change;
             if (val < 1) val = 1;
-            console.log("🔢 [PRODUCT DEBUG] Qty changed to:", val);
+            if (producto && producto.stock > 0 && val > producto.stock) val = producto.stock;
             input.value = val;
         }
 
         function addToCart() {
-            const qty = parseInt(document.getElementById('qty').value);
-            console.log("⚡ [PRODUCT] addToCart BUTTON CLICKED. Quantity:", qty);
-
-            if (typeof window.Tienda === 'undefined') {
-                console.error("🔥 [PRODUCT CRITICAL] window.Tienda IS NOT DEFINED. Store script not loaded?");
-                alert("Error crítico: El sistema de tienda no cargó correctamente. Revisa la consola.");
-                return;
-            }
-
-            console.log("✅ [PRODUCT] window.Tienda found. Calling addItem...");
-
-            // Pass minimal details purely for immediate UI update before sync
-            window.Tienda.addItem(<?= $product['id'] ?>, qty, {
-                nombre: '<?= htmlspecialchars($product['nombre'], ENT_QUOTES) ?>',
-                precio: <?= $product['precio'] ?>,
-                imagen: '<?= $baseImg ?>',
-                whatsapp: '<?= $product['numero_whatsapp'] ?? '' ?>'
+            if (!producto || !window.Tienda) return;
+            const qty = parseInt(document.getElementById('qty').value) || 1;
+            window.Tienda.addItem(producto.id, qty, {
+                nombre: producto.nombre,
+                precio: producto.precio,
+                imagen: producto.imagen_principal || 'assets/placeholder.png',
+                whatsapp: producto.numero_whatsapp || ''
             });
         }
     </script>
@@ -390,10 +325,15 @@ $mainImg = '../' . $baseImg;
                         alert(error.message);
                         return;
                     }
-                    location.reload(); // PHP vuelve a pintar la página ya con sesión
+                    location.reload(); // vuelve a pintar la página ya con sesión
                 });
             }
         });
+
+        // La cookie existía pero la sesión venció: el servicio ya la borró, se recarga para mostrar el bloqueo
+        if (<?= $isGuest ? 'false' : 'true' ?> && typeof AuthCore !== 'undefined') {
+            AuthCore.ready.then(u => { if (!u) location.reload(); });
+        }
 
         // Google / Facebook: vuelve a este mismo producto (con su ?id=) ya con sesión
         window.handleProductSocialLogin = async function (provider) {

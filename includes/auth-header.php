@@ -3,8 +3,20 @@
  * Global Auth Header Component
  * Theme: Light (Clean/Modern)
  */
-// Sesión: servicio propio microservisiosPHP/auth (cookie cdl_session). Ver includes/auth-middleware.php
-require_once __DIR__ . '/auth-middleware.php';
+// Sesión: servicio microservisiosPHP/auth (cookie HttpOnly cdl_session). El sitio no consulta la base:
+// PHP solo mira si la cookie existe (estado inicial del botón) y AuthCore lo confirma con GET /me.
+// Si la sesión venció, el servicio borra la cookie.
+// Botones "Continuar con Facebook": ocultos hasta terminar la app en Meta (ver facebook.md).
+// La lógica sigue lista; para mostrarlos basta cambiar esto a true.
+if (!defined('AUTH_FACEBOOK_VISIBLE')) {
+    define('AUTH_FACEBOOK_VISIBLE', false);
+}
+
+/** ¿El visitante tiene cookie de sesión? (sin validar: eso lo hace AuthCore en el navegador) */
+function haySesionVisitante(): bool
+{
+    return !empty($_COOKIE['cdl_session']);
+}
 
 function getAuthModalHTML()
 {
@@ -17,8 +29,8 @@ function getAuthModalHTML()
 
     $baseUrl = '/candelaria/';
     $authCoreVersion = @filemtime(__DIR__ . '/../assets/js/auth-core.js') ?: 1;
-    $hasSession = authUser() !== null ? 'true' : 'false';
-    // Botón de Facebook: solo si está activado (AUTH_FACEBOOK_VISIBLE en auth-middleware.php)
+    $hasSession = haySesionVisitante() ? 'true' : 'false';
+    // Botón de Facebook: solo si está activado (AUTH_FACEBOOK_VISIBLE, arriba)
     $facebookButton = '';
     if (AUTH_FACEBOOK_VISIBLE) {
         $facebookButton = <<<'FB'
@@ -160,9 +172,8 @@ FB;
 
 function getAuthButtonHTML()
 {
-    // --- Estado inicial desde el servidor (sesión del servicio de autenticación) ---
-    $authUser = authUser();
-    $isLoggedIn = $authUser !== null;
+    // --- Estado inicial: hay cookie de sesión. Nombre, correo y foto los pone AuthCore (showLoggedInState) ---
+    $isLoggedIn = haySesionVisitante();
 
     // CSS classes for visibility
     $loginClass = $isLoggedIn ? 'hidden' : 'flex';
@@ -175,16 +186,7 @@ function getAuthButtonHTML()
 
     $userName = 'Usuario';
     $userEmail = '';
-    if ($isLoggedIn) {
-        $userEmail = htmlspecialchars((string) $authUser['email']);
-        $firstName = trim(explode(' ', trim((string) $authUser['name']))[0] ?? '');
-        $userName = htmlspecialchars($firstName !== '' ? $firstName : 'Usuario');
-    }
-
     $avatarUrl = 'https://ui-avatars.com/api/?name=' . urlencode($userName) . '&background=4c1d95&color=fff';
-    if ($isLoggedIn && !empty($authUser['picture'])) {
-        $avatarUrl = htmlspecialchars((string) $authUser['picture']);
-    }
 
     return <<<HTML
     <div id="auth-header-container" class="relative" style="view-transition-name: auth-container;">

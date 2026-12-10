@@ -1,6 +1,6 @@
 <?php
-require_once __DIR__ . '/../../includes/auth-middleware.php';
-$isGuest = !isAuthenticated();
+require_once __DIR__ . '/../../includes/auth-header.php';
+$isGuest = !haySesionVisitante(); // AuthCore lo confirma; si la sesión venció, la página se recarga
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -386,7 +386,7 @@ $isGuest = !isAuthenticated();
                             <a href="../../noticias/index.php" class="nav-link-custom">Noticias</a>
                         </nav>
 
-                        <?php include '../../includes/auth-header.php'; ?>
+                        <?php include_once __DIR__ . '/../../includes/auth-header.php'; ?>
                         <!-- User Auth Button -->
                         <?= getAuthButtonHTML() ?>
 
@@ -1765,6 +1765,12 @@ $isGuest = !isAuthenticated();
                 ? await AuthCore.signInWithFacebook()
                 : await AuthCore.signInWithGoogle();
             if (error) alert(error.message);
+        }
+    </script>
+    <script>
+        // La cookie existía pero la sesión venció: el servicio ya la borró, se recarga para mostrar el bloqueo
+        if (<?= $isGuest ? 'false' : 'true' ?> && typeof AuthCore !== 'undefined') {
+            AuthCore.ready.then(u => { if (!u) location.reload(); });
         }
     </script>
 </body>

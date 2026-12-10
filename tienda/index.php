@@ -1,47 +1,4 @@
-<?php
-// candelaria/tienda/index.php
-
-// --- EXTREME DEBUGGING START ---
-ini_set('display_errors', 0); // Changed to 0 to prevent HTML breakage
-error_reporting(E_ALL);
-error_log("🔥 [STORE DEBUG] Accessing Store Index");
-
-$products = [];
-try {
-    // 1. Clase de conexión del propio sitio (lee el .env)
-    require_once __DIR__ . '/../src/Config/Database.php';
-
-    // 2. Connect
-    $database = new Config\Database();
-    $pdo = $database->connect('mipuno_candelaria');
-    $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-
-    error_log("🔥 [STORE DEBUG] DB Connected Successfully");
-
-    // 3. Fetch Products
-    // NOTE: 'estado' column might allow 'activo', check your schema. Adjusting to fetch ALL for debug if needed, or stick to active.
-    // Querying all for now to verify connectivity, filtering active.
-    $stmt = $pdo->query("SELECT * FROM tienda_productos WHERE estado = 'activo' ORDER BY id DESC");
-    $allProducts = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
-    error_log("🔥 [STORE DEBUG] Total products found: " . count($allProducts));
-
-    // Filter active in PHP or SQL. Let's do SQL next time, but for now filtering here to be safe if column missing
-    $products = $allProducts;
-
-    foreach ($products as $p) {
-        error_log("🔥 [STORE DEBUG] Product Loaded: ID " . $p['id'] . " - " . $p['nombre']);
-    }
-
-} catch (Throwable $e) {
-    error_log("🔥 [STORE DEBUG] CRITICAL ERROR: " . $e->getMessage());
-    echo "<div style='background:red;color:white;padding:10px'>Error Crítico en Tienda: " . $e->getMessage() . "</div>";
-    // Do NOT fall back to mock data. We want to see the error.
-}
-
-?>
-
-
+<?php // Tienda: los productos llegan de /microservisiosPHP/tienda/api/v1/productos ?>
 <!DOCTYPE html>
 <html lang="es">
 
@@ -139,98 +96,26 @@ try {
 
             <div class="flex items-center gap-2">
                 <span class="text-sm text-gray-500 font-medium hidden md:inline">Ordenar por:</span>
-                <select
+                <select id="orden-productos"
                     class="form-select bg-white border border-gray-300 text-gray-700 text-sm rounded-lg focus:ring-purple-500 focus:border-purple-500 block p-2.5">
-                    <option>Más vendidos</option>
-                    <option>Precio: Menor a Mayor</option>
-                    <option>Precio: Mayor a Menor</option>
-                    <option>Nuevos</option>
+                    <option value="nuevos">Nuevos</option>
+                    <option value="precio-asc">Precio: Menor a Mayor</option>
+                    <option value="precio-desc">Precio: Mayor a Menor</option>
                 </select>
             </div>
         </div>
 
         <!-- Grid de Productos -->
-        <?php if (empty($products)): ?>
-            <div class="text-center py-20">
-                <div class="bg-gray-100 rounded-full h-24 w-24 flex items-center justify-center mx-auto mb-6">
-                    <i data-lucide="shopping-bag" class="w-10 h-10 text-gray-400"></i>
-                </div>
-                <h3 class="text-xl font-bold text-gray-900 mb-2">La tienda está vacía</h3>
-                <p class="text-gray-500 max-w-md mx-auto">No hay productos disponibles por el momento. Intente más tarde.
-                </p>
+        <div id="tienda-vacia" class="hidden text-center py-20">
+            <div class="bg-gray-100 rounded-full h-24 w-24 flex items-center justify-center mx-auto mb-6">
+                <i data-lucide="shopping-bag" class="w-10 h-10 text-gray-400"></i>
             </div>
-        <?php else: ?>
-            <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
-                <?php foreach ($products as $p): ?>
-                    <?php
-                    $precioInt = floor($p['precio']);
-                    $precioDec = number_format(($p['precio'] - $precioInt) * 100, 0);
-                    // Use clean logic relative to public root
-                    $img = !empty($p['imagen_principal']) ? '../' . $p['imagen_principal'] : '../assets/placeholder.png';
-                    ?>
-                    <a href="producto.php?id=<?= $p['id'] ?>"
-                        class="group block bg-white rounded-xl overflow-hidden border border-gray-100 product-card relative">
-                        <!-- Badge Oferta (Demo check) -->
-                        <?php if (isset($p['precio_oferta']) && $p['precio_oferta'] > 0): ?>
-                            <div
-                                class="absolute top-2 left-2 z-10 discount-badge text-white text-xs font-bold px-2 py-1 rounded-md shadow-sm">
-                                OFERTA
-                            </div>
-                        <?php endif; ?>
-
-                        <div class="aspect-[1/1] overflow-hidden bg-gray-100 relative">
-                            <img src="<?= $img ?>" alt="<?= htmlspecialchars($p['nombre']) ?>"
-                                onerror="console.error('🔥 [IMAGE FAIL] Could not load:', this.src, 'for product ID:', <?= $p['id'] ?>)"
-                                onload="console.log('✅ [IMAGE OK] Loaded:', this.src)"
-                                class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500">
-
-                            <?php
-                            $detailsJson = htmlspecialchars(json_encode([
-                                'nombre' => $p['nombre'],
-                                'precio' => $p['precio'],
-                                'imagen' => $img,
-                                'whatsapp' => $p['numero_whatsapp'] ?? null
-                            ]), ENT_QUOTES, 'UTF-8');
-                            ?>
-                            <!-- Quick Add Button (Desktop Hover) -->
-                            <button onclick="event.preventDefault(); addToCart(<?= $p['id'] ?>, <?= $detailsJson ?>)"
-                                class="absolute bottom-3 right-3 bg-white text-purple-700 p-2 rounded-full shadow-lg opacity-0 group-hover:opacity-100 transform translate-y-4 group-hover:translate-y-0 transition-all duration-300 hover:bg-purple-50">
-                                <i data-lucide="shopping-cart" class="w-5 h-5"></i>
-                            </button>
-                        </div>
-
-                        <div class="p-4">
-                            <h3
-                                class="text-gray-900 font-medium text-sm md:text-base line-clamp-2 h-10 md:h-12 leading-snug mb-1">
-                                <?= htmlspecialchars($p['nombre']) ?>
-                            </h3>
-
-                            <!-- Rating -->
-                            <div class="flex items-center mb-2">
-                                <?php for ($i = 0; $i < 5; $i++): ?>
-                                    <i data-lucide="star"
-                                        class="w-3 h-3 <?= $i < ($p['estrellas'] ?? 5) ? 'text-yellow-400 fill-yellow-400' : 'text-gray-200' ?>"></i>
-                                <?php endfor; ?>
-                                <span class="text-xs text-gray-400 ml-1">(<?= rand(10, 500) ?>)</span>
-                            </div>
-
-                            <div class="flex items-baseline gap-1 mt-auto">
-                                <span class="text-2xl font-bold text-gray-900">S/ <?= $p['precio'] ?></span>
-                                <?php if (isset($p['precio_oferta']) && $p['precio_oferta'] > 0): ?>
-                                    <span class="text-sm text-gray-400 line-through">S/ <?= $p['precio_oferta'] ?></span>
-                                <?php endif; ?>
-                            </div>
-
-                            <!-- Mobile Only Add Button -->
-                            <button onclick="event.preventDefault(); addToCart(<?= $p['id'] ?>)"
-                                class="md:hidden w-full mt-3 bg-gray-50 text-gray-700 font-bold py-2 rounded-lg text-sm border border-gray-200 active:bg-purple-100 active:border-purple-200 login-to-buy">
-                                Agregar
-                            </button>
-                        </div>
-                    </a>
-                <?php endforeach; ?>
-            </div>
-        <?php endif; ?>
+            <h3 class="text-xl font-bold text-gray-900 mb-2">La tienda está vacía</h3>
+            <p class="text-gray-500 max-w-md mx-auto">No hay productos disponibles por el momento. Intente más tarde.</p>
+        </div>
+        <div id="productos" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
+            <p class="col-span-full text-center text-gray-400 py-20">Cargando productos...</p>
+        </div>
 
     </div>
 
@@ -251,52 +136,70 @@ try {
     <script>
         lucide.createIcons();
 
-        // Debug: Count rendered products
-        document.addEventListener('DOMContentLoaded', () => {
-            const cards = document.querySelectorAll('.product-card');
-            console.group("🔥 [STORE INDEX DEBUG]");
-            console.log("Page Loaded");
-            console.log("Products Rendered (DOM):", cards.length);
-            // Log IDs of rendered products
-            cards.forEach((card, i) => {
-                const link = card.getAttribute('href');
-                const id = link ? link.split('=')[1] : 'unknown';
-                console.log(`Product #${i + 1}: ID ${id}`);
-            });
-            console.groupEnd();
-        });
+        let productos = [];
 
-        function addToCart(productId, details) {
-            if (window.Tienda) {
-                window.Tienda.addItem(productId, 1, details);
-            } else {
-                alert('Añadido al carrito (Demo ID: ' + productId + ')');
-            }
+        function imagenProducto(p) {
+            if (!p.imagen_principal) return '../assets/placeholder.png';
+            return /^(https?:)?\//.test(p.imagen_principal) ? p.imagen_principal : '../' + p.imagen_principal;
         }
 
-        // --- Search Logic ---
-        document.getElementById('store-search').addEventListener('input', function (e) {
-            const term = e.target.value.toLowerCase().trim();
-            const cards = document.querySelectorAll('.product-card');
-            let visibleCount = 0;
+        function pintarProductos() {
+            const q = document.getElementById('store-search').value.toLowerCase().trim();
+            const orden = document.getElementById('orden-productos').value;
+            const lista = productos
+                .filter(p => !q || p.nombre.toLowerCase().includes(q))
+                .sort((a, b) => orden === 'precio-asc' ? a.precio - b.precio
+                    : orden === 'precio-desc' ? b.precio - a.precio : b.id - a.id);
+            document.getElementById('tienda-vacia').classList.toggle('hidden', productos.length > 0);
+            document.getElementById('productos').innerHTML = lista.map(p => `
+                <a href="producto.php?id=${p.id}" class="group block bg-white rounded-xl overflow-hidden border border-gray-100 product-card relative">
+                    ${p.precio_oferta > 0 ? '<div class="absolute top-2 left-2 z-10 discount-badge text-white text-xs font-bold px-2 py-1 rounded-md shadow-sm">OFERTA</div>' : ''}
+                    <div class="aspect-[1/1] overflow-hidden bg-gray-100 relative">
+                        <img src="${imagenProducto(p)}" alt="${p.nombre}" loading="lazy"
+                            class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500">
+                        <button onclick="event.preventDefault(); addToCart(${p.id})"
+                            class="absolute bottom-3 right-3 bg-white text-purple-700 p-2 rounded-full shadow-lg opacity-0 group-hover:opacity-100 transform translate-y-4 group-hover:translate-y-0 transition-all duration-300 hover:bg-purple-50">
+                            <i data-lucide="shopping-cart" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+                    <div class="p-4">
+                        <h3 class="text-gray-900 font-medium text-sm md:text-base line-clamp-2 h-10 md:h-12 leading-snug mb-1">${p.nombre}</h3>
+                        <div class="flex items-baseline gap-1 mt-auto">
+                            <span class="text-2xl font-bold text-gray-900">S/ ${p.precio}</span>
+                            ${p.precio_oferta > 0 ? `<span class="text-sm text-gray-400 line-through">S/ ${p.precio_oferta}</span>` : ''}
+                        </div>
+                        <button onclick="event.preventDefault(); addToCart(${p.id})"
+                            class="md:hidden w-full mt-3 bg-gray-50 text-gray-700 font-bold py-2 rounded-lg text-sm border border-gray-200 active:bg-purple-100 active:border-purple-200 login-to-buy">
+                            Agregar
+                        </button>
+                    </div>
+                </a>`).join('') || (productos.length ? '<p class="col-span-full text-center text-gray-400 py-10">Sin resultados.</p>' : '');
+            lucide.createIcons();
+        }
 
-            cards.forEach(card => {
-                // The card is an <a> tag, find the h3 inside
-                const titleEl = card.querySelector('h3');
-                const title = titleEl ? titleEl.textContent.toLowerCase() : '';
+        async function cargarProductos() {
+            try {
+                const r = await fetch('/microservisiosPHP/tienda/api/v1/productos');
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                productos = (await r.json()).items;
+            } catch (e) {
+                console.error('Error cargando productos:', e);
+                productos = [];
+            }
+            pintarProductos();
+        }
 
-                if (title.includes(term)) {
-                    card.style.display = ''; // Show (revert to default)
-                    visibleCount++;
-                } else {
-                    card.style.display = 'none'; // Hide
-                }
+        function addToCart(productId) {
+            const p = productos.find(x => x.id === productId);
+            if (!window.Tienda || !p) return;
+            window.Tienda.addItem(productId, 1, {
+                nombre: p.nombre, precio: p.precio, imagen: imagenProducto(p), whatsapp: p.numero_whatsapp
             });
+        }
 
-            // Optional: Show "No results" message if visibleCount === 0
-            // We can add a hidden div in HTML or just log for now.
-            // Let's rely on visual feedback (empty grid)
-        });
+        document.getElementById('store-search').addEventListener('input', pintarProductos);
+        document.getElementById('orden-productos').addEventListener('change', pintarProductos);
+        cargarProductos();
     </script>
 
     <!-- Tienda Core JS -->
