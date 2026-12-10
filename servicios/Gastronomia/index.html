@@ -466,126 +466,7 @@
         // ==========================================
         // Coordenadas base Puno: -15.8402, -70.0219
 
-        const DB = {
-            hospedajes: [
-                {
-                    id: 101,
-                    name: 'Hotel Libertador Lago Titicaca',
-                    rating: 4.8,
-                    reviews: 420,
-                    price: 150,
-                    currency: 'USD',
-                    location: 'Isla Esteves s/n, Puno',
-                    lat: -15.8285, lng: -70.0100,
-                    features: ['5 Estrellas', 'Vista al Lago', 'Spa', 'Desayuno Buffet'],
-                    image: 'https://images.unsplash.com/photo-1566073771259-6a8506099945?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80',
-                    description: 'Lujo incomparable en una isla privada con vistas de 360 grados al Lago Titicaca. Ideal para disfrutar la fiesta con tranquilidad.'
-                },
-                {
-                    id: 102,
-                    name: 'Kantaya Hostel Puno',
-                    rating: 4.3,
-                    reviews: 98,
-                    price: 25,
-                    currency: 'USD',
-                    location: 'Jr. Lima 345, Cercado',
-                    lat: -15.8390, lng: -70.0250,
-                    features: ['Económico', 'Céntrico', 'Wi-Fi Gratis', 'Desayuno'],
-                    image: 'https://images.unsplash.com/photo-1555854877-bab0e564b8d5?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80',
-                    description: 'Ambiente juvenil y mochilero a solo dos cuadras de la Plaza de Armas. Perfecto para estar cerca de la acción.'
-                },
-                {
-                    id: 103,
-                    name: 'Casa Andina Premium',
-                    rating: 4.7,
-                    reviews: 310,
-                    price: 110,
-                    currency: 'USD',
-                    location: 'Av. Sesquicentenario 1970',
-                    lat: -15.8500, lng: -70.0150,
-                    features: ['Calefacción', 'Oxígeno disponible', 'Restaurante Gourmet'],
-                    image: 'https://images.unsplash.com/photo-1582719508461-905c673771fd?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80',
-                    description: 'Hotel moderno con toques andinos. Cuenta con bar con chimenea y vistas a las montañas.'
-                },
-                {
-                    id: 104,
-                    name: 'Posada del Inca',
-                    rating: 4.0,
-                    reviews: 85,
-                    price: 45,
-                    currency: 'USD',
-                    location: 'Jr. Arequipa 560',
-                    lat: -15.8415, lng: -70.0280,
-                    features: ['Familiar', 'Agua Caliente', 'Recepción 24h'],
-                    image: 'https://images.unsplash.com/photo-1596394516093-501ba68a0ba6?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80',
-                    description: 'Una casona colonial restaurada que ofrece un ambiente cálido y tradicional puneño.'
-                },
-                {
-                    id: 105,
-                    name: 'Taypikala Lago',
-                    rating: 4.6,
-                    reviews: 150,
-                    price: 90,
-                    currency: 'USD',
-                    location: 'Chucuito, Carretera a Bolivia',
-                    lat: -15.8900, lng: -69.9800,
-                    features: ['Místico', 'Jardines', 'Piscina', 'Eventos'],
-                    image: 'https://images.unsplash.com/photo-1571003123894-1f0594d2b5d9?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80',
-                    description: 'Ubicado en Chucuito, ofrece una experiencia mística de conexión con la energía del lago.'
-                }
-            ],
-            restaurantes: [], // Will be populated from API
-            transporte: [
-                {
-                    id: 301,
-                    name: 'Taxi Seguro Puno',
-                    rating: 4.9,
-                    reviews: 1020,
-                    priceRange: '$$',
-                    location: 'Toda la ciudad',
-                    lat: -15.8402, lng: -70.0219,
-                    features: ['24/7', 'App Propia', 'Conductores Verificados'],
-                    image: 'https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80',
-                    description: 'Flota moderna y monitoreada por GPS. Tarifas fijas para turistas.'
-                },
-                {
-                    id: 302,
-                    name: 'Tour Bus Titicaca',
-                    rating: 4.6,
-                    reviews: 300,
-                    priceRange: '$$',
-                    location: 'Puerto de Puno',
-                    lat: -15.8350, lng: -70.0120,
-                    features: ['Panorámico', 'Guía Bilingüe', 'Ruta Uros'],
-                    image: 'https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80',
-                    description: 'Conexión directa entre el centro, el terminal terrestre y el puerto del Lago.'
-                }
-            ],
-            info: [
-                {
-                    id: 401,
-                    name: 'iPeru - Plaza de Armas',
-                    rating: 5.0,
-                    reviews: 800,
-                    location: 'Portal Norte, Plaza de Armas',
-                    lat: -15.8403, lng: -70.0220,
-                    features: ['Oficial', 'Gratuito', 'Asistencia al Turista'],
-                    image: 'https://images.unsplash.com/photo-1527631746610-bca002678d65?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80',
-                    description: 'Punto de información oficial de PROMPERÚ. Mapas gratuitos y asistencia en caso de emergencias.'
-                },
-                {
-                    id: 402,
-                    name: 'Comisaría de Turismo',
-                    rating: 4.5,
-                    reviews: 50,
-                    location: 'Jr. Deustua 558',
-                    lat: -15.8412, lng: -70.0205,
-                    features: ['Seguridad', 'Denuncias', '24 horas'],
-                    image: 'https://images.unsplash.com/photo-1455731302302-612658a5d3f8?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80',
-                    description: 'Policía especializada en atención al turista. Personal bilingüe.'
-                }
-            ]
-        };
+        const DB = { restaurantes: [] }; // se llena con la API de gastronomía
 
         // ==========================================
         // 2. ESTADO DE LA APLICACIÓN (STATE)
@@ -707,81 +588,35 @@
                     throw new Error(`HTTP error! status: ${response.status}`);
                 }
                 const comidas = (await response.json()).items || [];
-
-                // Map comida service data to the expected format for the frontend
-                const mappedComidas = comidas.map(comida => {
-                    console.log('DEBUG: Processing comida item:', comida);
-                    console.log('DEBUG: Comida imagenes array:', comida.imagenes, 'Length:', comida.imagenes ? comida.imagenes.length : 0);
-                    console.log('DEBUG: Comida imagen field:', comida.imagen);
-                    // Generate a rating based on existing data or default
-                    const rating = Math.min(5.0, Math.max(3.5, (comida.nombre.length % 4) + 3.5)); // Random rating between 3.5-5.0
-
-                    // Generate random reviews count
-                    const reviews = Math.floor(Math.random() * 400) + 50;
-
-                    // Use image from the API if available, checking multiple possible fields
-                    const image = (comida.imagenes && comida.imagenes.length > 0)
-                        ? comida.imagenes[0]  // Use first image from imagenes array
-                        : (comida.imagen
-                            ? comida.imagen  // Use imagen field
-                            : (comida.foto   // Use foto field as fallback
-                                ? comida.foto
-                                : getRandomFoodImage()));
-
-                    console.log('DEBUG: Selected image for comida:', image);
-
-                    return {
-                        id: comida.id,
-                        name: comida.nombre || 'Restaurante Desconocido',
-                        rating: parseFloat(rating.toFixed(1)),
-                        reviews: reviews,
-                        priceRange: comida.precio_promedio ?
-                            (comida.precio_promedio < 20 ? '$' : comida.precio_promedio < 40 ? '$$' : '$$$') :
-                            '$$',
-                        location: comida.ubicacion || comida.lugar || 'Puno, Perú',
-                        lat: comida.latitud || (comida.ubicacion ? getLatFromLocation(comida.ubicacion) : -15.8402), // Use lat from DB if available, otherwise default
-                        lng: comida.longitud || (comida.ubicacion ? getLngFromLocation(comida.ubicacion) : -70.0219), // Use lng from DB if available, otherwise default
-                        features: comida.servicios ? [...comida.servicios] : [comida.categoria || 'Gastronomía Local'],
-                        image: image,
-                        description: comida.descripcion || `Disfruta de la auténtica gastronomía de Puno en ${comida.nombre || 'este restaurante'}.`,
-                        precioPromedio: comida.precio_promedio
-                    };
-                });
-
-                return mappedComidas;
+                const ruta = (img) => img.startsWith('http') || img.startsWith('/') ? img
+                    : img.startsWith('assets/') ? '/candelaria/' + img : '/candelaria/assets/uploads/' + img;
+                return comidas.map(comida => ({
+                    id: comida.id,
+                    name: comida.nombre,
+                    rating: null,   // los restaurantes todavía no tienen calificaciones
+                    reviews: null,
+                    priceRange: comida.precio_promedio ?
+                        (comida.precio_promedio < 20 ? '$' : comida.precio_promedio < 40 ? '$$' : '$$$') :
+                        '$$',
+                    location: comida.ubicacion || comida.lugar || 'Puno, Perú',
+                    lat: comida.latitud ?? -15.8402,
+                    lng: comida.longitud ?? -70.0219,
+                    features: comida.servicios.length ? comida.servicios : [comida.categoria || 'Gastronomía Local'],
+                    image: comida.imagenes.length ? ruta(comida.imagenes[0]) : IMG_SIN_FOTO,
+                    description: comida.descripcion || `Disfruta de la auténtica gastronomía de Puno en ${comida.nombre}.`,
+                    precioPromedio: comida.precio_promedio
+                }));
             } catch (error) {
                 console.error('Error fetching comida data:', error);
                 showToast('Error al cargar los datos de gastronomía');
-                return []; // Return empty array on error
+                return [];
             }
         }
 
-        // Helper function to get random food image
-        function getRandomFoodImage() {
-            const foodImages = [
-                'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80',
-                'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80',
-                'https://images.unsplash.com/photo-1554118811-1e0d58224f24?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80',
-                'https://images.unsplash.com/photo-1574071318508-1cdbab80d002?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80',
-                'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80',
-                'https://images.unsplash.com/photo-1566073771259-6a8506099945?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80'
-            ];
-            return foodImages[Math.floor(Math.random() * foodImages.length)];
-        }
-
-        // Helper function to extract latitude from location string (simplified)
-        function getLatFromLocation(location) {
-            // In a real implementation, you would use a geocoding service
-            // For now, return slightly varied coordinates around Puno
-            return -15.8402 + (Math.random() - 0.5) * 0.02;
-        }
-
-        // Helper function to extract longitude from location string (simplified)
-        function getLngFromLocation(location) {
-            // In a real implementation, you would use a geocoding service
-            // For now, return slightly varied coordinates around Puno
-            return -70.0219 + (Math.random() - 0.5) * 0.02;
-        }
+        // Imagen para restaurantes sin foto
+        const IMG_SIN_FOTO = 'data:image/svg+xml,' + encodeURIComponent(
+            '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect width="400" height="300" fill="#f1ede6"/>' +
+            '<text x="200" y="155" text-anchor="middle" font-family="Arial" font-size="16" fill="#9a8f80">Foto no disponible</text></svg>');
 
         // Filtra los datos según el estado actual
         async function getFilteredData() {
@@ -856,10 +691,10 @@
                     <!-- Imagen -->
                     <div class="sm:w-48 h-48 sm:h-auto relative shrink-0 overflow-hidden cursor-pointer" onclick="openModal(${item.id}, '${state.activeTab}')">
                         <img src="${item.image}" alt="${item.name}" class="w-full h-full object-cover transform group-hover:scale-110 transition-transform duration-500">
-                        <div class="absolute top-2 right-2 bg-white/90 backdrop-blur-sm px-2 py-1 rounded-md text-xs font-bold flex items-center shadow-sm">
+                        ${item.rating != null ? `<div class="absolute top-2 right-2 bg-white/90 backdrop-blur-sm px-2 py-1 rounded-md text-xs font-bold flex items-center shadow-sm">
                             <i data-lucide="star" class="w-3 h-3 text-yellow-500 mr-1 fill-yellow-500"></i>
                             ${item.rating}
-                        </div>
+                        </div>` : ''}
                     </div>
 
                     <!-- Info -->
@@ -892,7 +727,7 @@
                         </div>
 
                         <div class="mt-4 pt-4 border-t border-gray-100 flex justify-between items-center">
-                            <span class="text-xs text-gray-500 font-medium">${item.reviews} reseñas verificadas</span>
+                            <span class="text-xs text-gray-500 font-medium">${item.reviews != null ? item.reviews + ' reseñas' : ''}</span>
                             <div class="flex gap-2">
                                 <button onclick="showToast('Agregado a favoritos')" class="p-2 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-full transition-colors">
                                     <i data-lucide="heart" class="w-5 h-5"></i>
@@ -918,7 +753,7 @@
         function renderFilters() {
             const container = document.getElementById('filter-container');
             const filters = [
-                { key: 'bestRated', label: 'Mejor Calificados', icon: 'star' },
+                // "Mejor calificados" vuelve cuando los restaurantes tengan calificaciones
                 { key: 'budget', label: 'Económicos', icon: 'wallet' }
             ];
 
@@ -970,8 +805,7 @@
                         <div>
                             <h2 class="text-2xl font-bold text-gray-900 font-heading">${item.name}</h2>
                             <div class="flex items-center gap-2 mt-1">
-                                ${createStars(item.rating)}
-                                <span class="text-sm text-gray-500">(${item.reviews} reseñas)</span>
+                                ${item.rating != null ? createStars(item.rating) + `<span class="text-sm text-gray-500">(${item.reviews} reseñas)</span>` : ''}
                             </div>
                         </div>
                         <div class="text-right">

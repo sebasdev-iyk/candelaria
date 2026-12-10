@@ -312,90 +312,16 @@
 
         // Function to map DB attributes to Frontend model
         function mapItem(item, type) {
-            let image = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MDAiIGhlaWdodD0iMzAwIiB2aWV3Qm94PSIwIDAgNDAwIDMwMCI+CjxyZWN0IHdpZHRoPSI0MDAiIGhlaWdodD0iMzAwIiBmaWxsPSIjZWRlZGVkIiAvPgo8dGV4dCB4PSI1MCUiIHk9IjUwJSIgZG9taW5hbnQtYmFzZWxpbmU9Im1pZGRsZSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9ImFyaWFsIiBmb250LXNpemU9IjIwIiBmaWxsPSIjOTk5OTk5Ij5SinZDbwogSW1hZ2U8L3RleHQ+Cjwvc3ZnPg==';;
-            if (item.imagenes) {
-                if (Array.isArray(item.imagenes) && item.imagenes.length > 0) image = item.imagenes[0];
-                else if (typeof item.imagenes === 'string' && item.imagenes.startsWith('[')) {
-                    try { const imgs = JSON.parse(item.imagenes); if (imgs.length > 0) image = imgs[0]; } catch (e) { }
-                }
-            }
-            if (item.imagen) image = item.imagen; // Fallback for comida
-
-            // DEBUG: Log original image URL from API
-            const rawImage = image;
-            console.log(`[DEBUG ${type}] Raw image from API:`, rawImage);
-
-            // Fix image paths - handle multiple scenarios
-            // DEEP DEBUGGING: Log logic path
-            if (image && !image.startsWith('http') && !image.startsWith('data:')) {
-                const original = image;
-                if (image.startsWith('/')) {
-                    // Logic: Absolute path (e.g. /candelaria/assets/...)
-                    console.log(`[DEBUG ${type}] Absolute path detected:`, image);
-                    // Check if it looks like a valid asset path
-                    if (!image.includes('/assets/')) {
-                        console.warn(`[DEBUG ${type}] Suspicious absolute path (no assets folder?):`, image);
-                    }
-                } else if (image.startsWith('assets/')) {
-                    image = '/candelaria/' + image;
-                    console.log(`[DEBUG ${type}] Relative assets path fixed: ${original} -> ${image}`);
-                } else {
-                    image = '/candelaria/assets/uploads/' + image;
-                    console.log(`[DEBUG ${type}] Filename only fixed: ${original} -> ${image}`);
-                }
-            } else {
-                if (!image) console.log(`[DEBUG ${type}] No image found for item ${item.id} (${item.nombre})`);
-                else {
-                    // Check for Broken Google Photos Proxy Links
-                    if (image.includes('gps-proxy')) {
-                        console.warn(`[DEBUG ${type}] POTENTIAL BROKEN PROXY LINK DETECTED:`, image);
-                        // Attempt to sanitize or flag
-                        // Google Proxy links often fail due to Referrer 403.
-                        // We will try to add referrerpolicy="no-referrer" to the IMG tag in the HTML generation,
-                        // but here we can't change the tag attributes easily for just this item without changing the template.
-                        // However, we can try to rewrite the URL if it's a known pattern, but gps-proxy is complex.
-                    }
-                    console.log(`[DEBUG ${type}] External or Base64 image:`, image.substring(0, 50) + '...');
-                }
-            }
-
-            let features = [];
-            if (item.servicios) {
-                if (Array.isArray(item.servicios)) features = item.servicios;
-                else if (typeof item.servicios === 'string') {
-                    // Try JSON then comma
-                    if (item.servicios.startsWith('[')) {
-                        try { features = JSON.parse(item.servicios); } catch (e) { }
-                    }
-                    if (features.length === 0) features = item.servicios.split(',').map(s => s.trim());
-                }
-            }
-
-            // Extract ALL images for carousel
-            let images = [];
-            if (item.imagenes) {
-                if (Array.isArray(item.imagenes)) {
-                    images = item.imagenes;
-                } else if (typeof item.imagenes === 'string' && item.imagenes.startsWith('[')) {
-                    try { images = JSON.parse(item.imagenes); } catch (e) { }
-                }
-            }
-            // Fallback: use single imagen if no imagenes array
-            if (images.length === 0 && item.imagen) {
-                images = [item.imagen];
-            }
-            // Fallback: use the processed image
-            if (images.length === 0 && image) {
-                images = [image];
-            }
-
-            // Fix paths for all images
-            images = images.map(img => {
+            // Las APIs devuelven imagenes y servicios como listas.
+            const ruta = (img) => {
                 if (!img) return null;
                 if (img.startsWith('http') || img.startsWith('data:') || img.startsWith('/')) return img;
                 if (img.startsWith('assets/')) return '/candelaria/' + img;
                 return '/candelaria/assets/uploads/' + img;
-            }).filter(img => img !== null);
+            };
+            const images = (item.imagenes || []).map(ruta).filter(Boolean);
+            const image = images[0] || IMG_SIN_FOTO;
+            const features = item.servicios || [];
 
             return {
                 id: item.id,

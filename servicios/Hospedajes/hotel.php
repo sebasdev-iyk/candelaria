@@ -1535,7 +1535,7 @@ $isGuest = !isAuthenticated();
                 // Update auth UI for ratings
                 const user = window.currentUser;
                 if (user) {
-                    const userHasRated = data.reviews && data.reviews.some(r => r.user_id == user.id || r.cliente_id == user.id);
+                    const userHasRated = data.reviews && data.reviews.some(r => r.propia);
 
                     const formContainer = document.getElementById('rate-form-container');
                     const loginMsg = document.getElementById('login-to-rate');

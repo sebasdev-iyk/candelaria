@@ -76,7 +76,6 @@ candelaria/
 │   │   └── live-functions.php # Funciones de transmisión
 │   └── [otros componentes]
 ├── curetaje-db/            # Scripts de procesamiento de datos
-├── database/               # Scripts de base de datos
 ├── tienda/                 # Tienda virtual (opcional)
 ├── logs/                   # Registros del sistema
 ├── principal/              # Recursos principales

@@ -462,12 +462,7 @@
         // ==========================================
         // Coordenadas base Puno: -15.8402, -70.0219
 
-        const DB = {
-            hospedajes: [],
-            restaurantes: [],
-            transporte: [], // Se llenará desde la API
-            info: []
-        };
+        const DB = { transporte: [] }; // se llena con la API de transporte
 
         // ==========================================
         // 2. FUNCIONES DE UTILIDAD
@@ -581,7 +576,6 @@
 
         async function fetchTransporteData() {
             try {
-                console.log('Fetching transporte data from API...');
                 const response = await fetch('/microservisiosPHP/transporte/api/v1/servicios');
 
                 if (!response.ok) {
@@ -591,36 +585,27 @@
                 const data = (await response.json()).items || [];
 
                 // Convert the API data to match our data structure
-                return data.map(item => {
-                    console.log('DEBUG: Processing transporte item:', item);
-                    // Use image from the API if available, otherwise use default
-                    const image = (item.imagenes && item.imagenes.length > 0)
-                        ? item.imagenes[0]
-                        : (item.imagen
-                            ? item.imagen
-                            : 'https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80');
-
-                    console.log('DEBUG: Selected image for transporte:', image);
-
-                    return {
-                        id: item.id,
-                        name: item.nombre,
-                        rating: item.calificacion || 0,
-                        reviews: 50, // Default for now
-                        priceRange: item.tipo || '$$',
-                        location: `${item.ubicacion} a ${item.destino}`,
-                        lat: item.latitud ? parseFloat(item.latitud) : (-15.8402 + (Math.random() * 0.02 - 0.01)), // Use actual coordinates if available, otherwise generate random near Puno
-                        lng: item.longitud ? parseFloat(item.longitud) : (-70.0219 + (Math.random() * 0.02 - 0.01)),
-                        features: item.servicios || ['Servicio confiable'],
-                        image: image,
-                        description: item.descripcion || `Servicio de transporte tipo ${item.tipo} desde ${item.ubicacion} a ${item.destino}. Capacidad: ${item.capacidad} personas.`,
-                        tipo: item.tipo,
-                        precio: item.precio,
-                        capacidad: item.capacidad,
-                        horario_inicio: item.horario_inicio,
-                        horario_fin: item.horario_fin
-                    };
-                });
+                const ruta = (img) => img.startsWith('http') || img.startsWith('/') ? img
+                    : img.startsWith('assets/') ? '/candelaria/' + img : '/candelaria/assets/uploads/' + img;
+                return data.map(item => ({
+                    id: item.id,
+                    name: item.nombre,
+                    rating: item.calificacion ?? 0,
+                    reviews: null, // todavía no hay reseñas de visitantes
+                    priceRange: item.tipo || '$$',
+                    location: `${item.ubicacion} a ${item.destino}`,
+                    lat: item.latitud ?? -15.8402,
+                    lng: item.longitud ?? -70.0219,
+                    features: item.servicios.length ? item.servicios : ['Servicio confiable'],
+                    image: item.imagenes.length ? ruta(item.imagenes[0])
+                        : 'https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80',
+                    description: item.descripcion || `Servicio de transporte tipo ${item.tipo} desde ${item.ubicacion} a ${item.destino}. Capacidad: ${item.capacidad} personas.`,
+                    tipo: item.tipo,
+                    precio: item.precio,
+                    capacidad: item.capacidad,
+                    horario_inicio: item.horario_inicio,
+                    horario_fin: item.horario_fin
+                }));
             } catch (error) {
                 console.error('Error fetching transporte data:', error);
                 showToast(`Error al cargar datos de transporte: ${error.message}`, 'error');
@@ -753,7 +738,7 @@
                             <div class="flex items-center">
                                 <i data-lucide="star" class="w-5 h-5 text-yellow-400 mr-1"></i>
                                 <span class="font-medium">${transporte.rating.toFixed(1)}</span>
-                                <span class="text-gray-500 ml-1">(${transporte.reviews} reviews)</span>
+                                ${transporte.reviews != null ? `<span class="text-gray-500 ml-1">(${transporte.reviews} reseñas)</span>` : ''}
                             </div>
                             <div class="mx-2 text-gray-300">•</div>
                             <span class="text-gray-600">${transporte.tipo}</span>

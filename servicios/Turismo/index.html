@@ -461,176 +461,7 @@
         // ==========================================
         // Coordenadas base Puno: -15.8402, -70.0219
 
-        const DB = {
-            hospedajes: [
-                {
-                    id: 101,
-                    name: 'Hotel Libertador Lago Titicaca',
-                    rating: 4.8,
-                    reviews: 420,
-                    price: 150,
-                    currency: 'USD',
-                    location: 'Isla Esteves s/n, Puno',
-                    lat: -15.8285, lng: -70.0100,
-                    features: ['5 Estrellas', 'Vista al Lago', 'Spa', 'Desayuno Buffet'],
-                    image: 'https://images.unsplash.com/photo-1566073771259-6a8506099945?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80',
-                    description: 'Lujo incomparable en una isla privada con vistas de 360 grados al Lago Titicaca. Ideal para disfrutar la fiesta con tranquilidad.'
-                },
-                {
-                    id: 102,
-                    name: 'Kantaya Hostel Puno',
-                    rating: 4.3,
-                    reviews: 98,
-                    price: 25,
-                    currency: 'USD',
-                    location: 'Jr. Lima 345, Cercado',
-                    lat: -15.8390, lng: -70.0250,
-                    features: ['Económico', 'Céntrico', 'Wi-Fi Gratis', 'Desayuno'],
-                    image: 'https://images.unsplash.com/photo-1555854877-bab0e564b8d5?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80',
-                    description: 'Ambiente juvenil y mochilero a solo dos cuadras de la Plaza de Armas. Perfecto para estar cerca de la acción.'
-                },
-                {
-                    id: 103,
-                    name: 'Casa Andina Premium',
-                    rating: 4.7,
-                    reviews: 310,
-                    price: 110,
-                    currency: 'USD',
-                    location: 'Av. Sesquicentenario 1970',
-                    lat: -15.8500, lng: -70.0150,
-                    features: ['Calefacción', 'Oxígeno disponible', 'Restaurante Gourmet'],
-                    image: 'https://images.unsplash.com/photo-1582719508461-905c673771fd?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80',
-                    description: 'Hotel moderno con toques andinos. Cuenta con bar con chimenea y vistas a las montañas.'
-                },
-                {
-                    id: 104,
-                    name: 'Posada del Inca',
-                    rating: 4.0,
-                    reviews: 85,
-                    price: 45,
-                    currency: 'USD',
-                    location: 'Jr. Arequipa 560',
-                    lat: -15.8415, lng: -70.0280,
-                    features: ['Familiar', 'Agua Caliente', 'Recepción 24h'],
-                    image: 'https://images.unsplash.com/photo-1596394516093-501ba68a0ba6?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80',
-                    description: 'Una casona colonial restaurada que ofrece un ambiente cálido y tradicional puneño.'
-                },
-                {
-                    id: 105,
-                    name: 'Taypikala Lago',
-                    rating: 4.6,
-                    reviews: 150,
-                    price: 90,
-                    currency: 'USD',
-                    location: 'Chucuito, Carretera a Bolivia',
-                    lat: -15.8900, lng: -69.9800,
-                    features: ['Místico', 'Jardines', 'Piscina', 'Eventos'],
-                    image: 'https://images.unsplash.com/photo-1571003123894-1f0594d2b5d9?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80',
-                    description: 'Ubicado en Chucuito, ofrece una experiencia mística de conexión con la energía del lago.'
-                }
-            ],
-            restaurantes: [
-                {
-                    id: 201,
-                    name: 'Mojsa Restaurant',
-                    rating: 4.8,
-                    reviews: 520,
-                    priceRange: '$$$',
-                    location: 'Plaza de Armas, Portal 2',
-                    lat: -15.8405, lng: -70.0225,
-                    features: ['Comida Novoandina', 'Vista a la Plaza', 'Bar'],
-                    image: 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80',
-                    description: 'La mejor vista de la Plaza de Armas. Especialidad en Lomo de Alpaca y Trucha a la parrilla.'
-                },
-                {
-                    id: 202,
-                    name: 'La Casona del Inka',
-                    rating: 4.5,
-                    reviews: 210,
-                    priceRange: '$$',
-                    location: 'Jr. Lima 400',
-                    lat: -15.8395, lng: -70.0240,
-                    features: ['Tradicional', 'Música en vivo', 'Menú Turístico'],
-                    image: 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80',
-                    description: 'Ambiente rústico con peña criolla y andina todas las noches durante la festividad.'
-                },
-                {
-                    id: 203,
-                    name: 'Café Bar de la Casa del Corregidor',
-                    rating: 4.7,
-                    reviews: 340,
-                    priceRange: '$$',
-                    location: 'Jr. Deustua 576',
-                    lat: -15.8410, lng: -70.0210,
-                    features: ['Café Orgánico', 'Sandwiches', 'Historia', 'Wi-Fi'],
-                    image: 'https://images.unsplash.com/photo-1554118811-1e0d58224f24?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80',
-                    description: 'Ubicado en la casa colonial más antigua de Puno. Perfecto para un café caliente y postres.'
-                },
-                {
-                    id: 204,
-                    name: 'Pizzería El Buho',
-                    rating: 4.4,
-                    reviews: 180,
-                    priceRange: '$',
-                    location: 'Jr. Libertad 340',
-                    lat: -15.8420, lng: -70.0260,
-                    features: ['Horno a Leña', 'Económico', 'Delivery'],
-                    image: 'https://images.unsplash.com/photo-1574071318508-1cdbab80d002?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80',
-                    description: 'Las mejores pizzas artesanales de la ciudad, ideal para grupos grandes y presupuestos ajustados.'
-                }
-            ],
-            transporte: [
-                {
-                    id: 301,
-                    name: 'Taxi Seguro Puno',
-                    rating: 4.9,
-                    reviews: 1020,
-                    priceRange: '$$',
-                    location: 'Toda la ciudad',
-                    lat: -15.8402, lng: -70.0219,
-                    features: ['24/7', 'App Propia', 'Conductores Verificados'],
-                    image: 'https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80',
-                    description: 'Flota moderna y monitoreada por GPS. Tarifas fijas para turistas.'
-                },
-                {
-                    id: 302,
-                    name: 'Tour Bus Titicaca',
-                    rating: 4.6,
-                    reviews: 300,
-                    priceRange: '$$',
-                    location: 'Puerto de Puno',
-                    lat: -15.8350, lng: -70.0120,
-                    features: ['Panorámico', 'Guía Bilingüe', 'Ruta Uros'],
-                    image: 'https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80',
-                    description: 'Conexión directa entre el centro, el terminal terrestre y el puerto del Lago.'
-                }
-            ],
-            info: [
-                {
-                    id: 401,
-                    name: 'iPeru - Plaza de Armas',
-                    rating: 5.0,
-                    reviews: 800,
-                    location: 'Portal Norte, Plaza de Armas',
-                    lat: -15.8403, lng: -70.0220,
-                    features: ['Oficial', 'Gratuito', 'Asistencia al Turista'],
-                    image: 'https://images.unsplash.com/photo-1527631746610-bca002678d65?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80',
-                    description: 'Punto de información oficial de PROMPERÚ. Mapas gratuitos y asistencia en caso de emergencias.'
-                },
-                {
-                    id: 402,
-                    name: 'Comisaría de Turismo',
-                    rating: 4.5,
-                    reviews: 50,
-                    location: 'Jr. Deustua 558',
-                    lat: -15.8412, lng: -70.0205,
-                    features: ['Seguridad', 'Denuncias', '24 horas'],
-                    image: 'https://images.unsplash.com/photo-1455731302302-612658a5d3f8?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80',
-                    description: 'Policía especializada en atención al turista. Personal bilingüe.'
-                }
-            ],
-            turismo: []
-        };
+        const DB = { turismo: [] }; // se llena con la API de turismo
 
         // ==========================================
         // 2. ESTADO DE LA APLICACIÓN (STATE)
@@ -661,8 +492,8 @@
                 const transformedTurismo = turismoData.map(t => ({
                     id: t.id,
                     name: t.nombre,
-                    rating: t.calificacion,
-                    reviews: 50, // Valor por defecto, ya que la API no devuelve el número de reseñas
+                    rating: t.calificacion ?? 0,
+                    reviews: null, // todavía no hay reseñas de visitantes
                     price: t.precio,
                     currency: 'PEN', // Soles peruanos
                     location: t.ubicacion,
@@ -930,7 +761,7 @@
                         </div>
 
                         <div class="mt-4 pt-4 border-t border-gray-100 flex justify-between items-center">
-                            <span class="text-xs text-gray-500 font-medium">${item.reviews} reseñas verificadas</span>
+                            <span class="text-xs text-gray-500 font-medium">${item.reviews != null ? item.reviews + ' reseñas' : ''}</span>
                             <div class="flex gap-2">
                                 <button onclick="showToast('Agregado a favoritos')" class="p-2 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-full transition-colors">
                                     <i data-lucide="heart" class="w-5 h-5"></i>
@@ -1011,7 +842,7 @@
                             <h2 class="text-2xl font-bold text-gray-900 font-heading">${item.name}</h2>
                             <div class="flex items-center gap-2 mt-1">
                                 ${createStars(item.rating)}
-                                <span class="text-sm text-gray-500">(${item.reviews} reseñas)</span>
+                                ${item.reviews != null ? `<span class="text-sm text-gray-500">(${item.reviews} reseñas)</span>` : ''}
                             </div>
                         </div>
                         <div class="text-right">
