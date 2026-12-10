@@ -8,7 +8,7 @@
  *   AuthCore.user                        -> usuario actual o null
  *   AuthCore.signInWithGoogle()          -> va a Google y vuelve a esta misma página
  *   AuthCore.signInWithEmail(email, pass) / signUpWithEmail(nombre, email, pass) -> {user, error}
- *   AuthCore.updateProfile({name, picture}) / signOut() / forgotPassword(email) / resetPassword(token, pass)
+ *   AuthCore.updateProfile({name, picture}) / uploadPicture(archivo) / signOut() / forgotPassword(email) / resetPassword(token, pass)
  *
  * Usuario: { id, name, email, picture, provider, email_verified, has_password, providers }
  * Cada cambio de sesión dispara el evento "auth-change" en window (detail = usuario o null).
@@ -156,6 +156,20 @@
         }
     }
 
+    /** Sube una foto de perfil (archivo de un <input type="file">). */
+    async function uploadPicture(file) {
+        try {
+            const fd = new FormData();
+            fd.append('foto', file);
+            const r = await fetch(API + '/me/picture', { method: 'POST', credentials: 'same-origin', body: fd });
+            const data = await r.json().catch(() => ({}));
+            if (!r.ok || !data.success) throw new Error(data.error || ('Error ' + r.status));
+            return { user: setUser(data.user), error: null };
+        } catch (e) {
+            return { user: null, error: e };
+        }
+    }
+
     async function forgotPassword(email) {
         try {
             await call('POST', '/password/forgot', { email });
@@ -231,6 +245,7 @@
         signUpWithEmail,
         signOut,
         updateProfile,
+        uploadPicture,
         forgotPassword,
         resetPassword
     };

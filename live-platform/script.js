@@ -3,15 +3,13 @@
 // Variables que se inicializan después de DOMContentLoaded
 let chatMessages = null;
 let chatInput = null;
-let streamId = 'default';
+let streamId = null; // transmisión que se está viendo
 let lastMessageId = 0;
 let chatIsAuthenticated = false;
 
-// Use global currentUser from auth-header.php (don't redeclare!)
-// let currentUser is already defined in auth-header.php
+// window.currentUser lo define auth-header.php
 
-// API base path for chat (renamed to avoid conflict with auth API_BASE)
-const CHAT_API_BASE = '../api/chat.php';
+const ENVIVOS_API = '/microservisiosPHP/envivos/api/v1';
 
 // La sesión la maneja AuthCore (assets/js/auth-core.js, cargado por auth-header.php)
 
@@ -19,14 +17,15 @@ document.addEventListener('DOMContentLoaded', async () => {
     // Inicializar elementos del DOM
     chatMessages = document.getElementById('chat-messages');
     chatInput = document.getElementById('chat-input');
-    streamId = document.getElementById('stream-id')?.value || 'default';
 
-    console.log('[Chat] Inicializando chat para stream:', streamId);
-    console.log('[Chat] chatMessages elemento:', chatMessages ? 'OK' : 'NO ENCONTRADO');
-    console.log('[Chat] chatInput elemento:', chatInput ? 'OK' : 'NO ENCONTRADO');
-
-    initChat();
-    initVideoControls();
+    await cargarTransmisiones();
+    if (streamId) {
+        initChat();
+        initVideoControls();
+    } else {
+        checkAuthStatus();
+        addSystemMessage('El chat se abre cuando hay una transmisión.');
+    }
 
     /* --- PUNTUAJES INIT --- */
     // Check URL hash for initial view
@@ -45,6 +44,85 @@ document.addEventListener('DOMContentLoaded', async () => {
     renderScores('luces');
 });
 
+/* --- Transmisiones --- */
+const ETIQUETA_ESTADO = { en_vivo: ['LIVE', 'bg-red-600'], programado: ['PROX', 'bg-blue-600'], terminado: ['', ''] };
+
+async function cargarTransmisiones() {
+    const cont = document.getElementById('stream-actual');
+    let items = [];
+    try {
+        const r = await fetch(`${ENVIVOS_API}/envivos`);
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        items = (await r.json()).items;
+    } catch (e) {
+        console.error('[Live] Error cargando transmisiones:', e);
+    }
+    const pedido = parseInt(new URLSearchParams(location.search).get('id'), 10);
+    const actual = items.find(s => s.id === pedido) || items[0] || null;
+    streamId = actual ? actual.id : null;
+
+    if (!actual) {
+        cont.innerHTML = `
+            <div class="flex flex-col items-center justify-center h-full text-center py-20">
+                <i class="fas fa-broadcast-tower text-6xl text-gray-600 mb-4"></i>
+                <h2 class="text-2xl font-bold">No hay transmisiones activas</h2>
+                <p class="text-gray-400">Vuelve más tarde para ver el contenido en vivo.</p>
+            </div>`;
+    } else {
+        const enVivo = actual.estado === 'en_vivo';
+        cont.innerHTML = `
+            <div class="video-player-container">
+                ${enVivo ? '<div class="live-badge-overlay animate-pulse"><span class="w-2 h-2 rounded-full bg-white"></span> EN VIVO</div>' : ''}
+                <div class="absolute inset-0 bg-black">
+                    <iframe class="w-full h-full" src="${actual.embed_url}" style="border:none;overflow:hidden" scrolling="no"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+                </div>
+                <div class="viewers-badge" id="viewer-count">
+                    <i class="fas fa-user-friends text-candelaria-gold"></i>
+                    <span id="count-val">-</span> Viewers
+                </div>
+            </div>
+            <div class="stage-content">
+                <div class="stream-info">
+                    <div class="flex gap-4">
+                        <div class="relative">
+                            ${actual.miniatura ? `<img src="${actual.miniatura}" alt="" class="streamer-avatar bg-purple-900 object-cover">` : '<div class="streamer-avatar bg-purple-900"></div>'}
+                            <span class="absolute bottom-0 right-0 w-3 h-3 ${enVivo ? 'bg-red-500' : 'bg-gray-500'} border border-black rounded-full"></span>
+                        </div>
+                        <div>
+                            <h1 class="stream-title">${actual.titulo}</h1>
+                            <p class="text-purple-300 font-medium">${actual.canal} <i class="fas fa-check-circle text-blue-400 text-xs ml-1"></i></p>
+                            <div class="flex gap-2 mt-2">
+                                <span class="text-xs bg-purple-900/60 text-purple-200 px-2 py-1 rounded">${actual.categoria}</span>
+                                <span class="text-xs bg-purple-900/60 text-purple-200 px-2 py-1 rounded uppercase">${actual.plataforma}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>`;
+    }
+
+    const otros = items.filter(s => s !== actual);
+    document.getElementById('recomendados-seccion').classList.toggle('hidden', otros.length === 0);
+    document.getElementById('recomendados').innerHTML = otros.map(s => {
+        const [etq, color] = ETIQUETA_ESTADO[s.estado];
+        const img = s.miniatura ? `<img src="${s.miniatura}" alt="" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">` : '';
+        return `
+            <a href="index.php?id=${s.id}" class="block">
+                <div class="channel-card group">
+                    <div class="card-thumb">${img}${etq ? `<span class="card-live-badge ${color}">${etq}</span>` : ''}</div>
+                    <div class="card-info">
+                        <div class="w-8 h-8 rounded-full bg-blue-500 overflow-hidden">${img}</div>
+                        <div class="card-details">
+                            <h4 class="truncate w-32">${s.canal}</h4>
+                            <p class="truncate w-32 text-xs">${s.titulo}</p>
+                        </div>
+                    </div>
+                </div>
+            </a>`;
+    }).join('');
+}
+
 // Estado de sesión (AuthCore consulta al servicio una vez por página)
 async function checkAuthStatus() {
     const user = typeof AuthCore !== 'undefined' ? (await AuthCore.ready, AuthCore.user) : null;
@@ -57,17 +135,12 @@ async function checkAuthStatus() {
 
 // Update chat input based on auth state
 function updateChatInputState(loggedIn) {
-    const charCounter = document.getElementById('char-counter');
-    const displayName = window.currentUser?.nombre || window.currentUser?.name || 'Usuario';
-
-    if (loggedIn && window.currentUser) {
-        chatInput.placeholder = `Chatear como ${displayName}...`;
-        chatInput.disabled = false;
-        chatInput.classList.remove('cursor-not-allowed', 'opacity-50');
-    } else {
-        chatInput.placeholder = 'Inicia sesión para chatear...';
-        chatInput.disabled = false; // Keep enabled to trigger login modal
-        chatInput.classList.add('cursor-pointer');
+    const conSesion = loggedIn && !!window.currentUser && !!streamId;
+    document.getElementById('chat-con-sesion')?.classList.toggle('hidden', !conSesion);
+    document.getElementById('login-prompt')?.classList.toggle('hidden', loggedIn || !streamId);
+    if (conSesion) {
+        const nombre = window.currentUser.nombre || window.currentUser.name || 'Usuario';
+        chatInput.placeholder = `Chatear como ${nombre}...`;
     }
 }
 
@@ -81,6 +154,8 @@ function initChat() {
     setInterval(() => {
         pollNewMessages();
     }, 2000);
+
+    chatInput.addEventListener('input', (e) => updateCharCounter(e.target.value.length));
 
     // Handle user input
     chatInput.addEventListener('keypress', (e) => {
@@ -111,15 +186,12 @@ function initChat() {
 async function loadMessages() {
     console.log('[Chat] loadMessages() llamado, streamId:', streamId);
     try {
-        const url = `${CHAT_API_BASE}?action=messages&stream_id=${streamId}`;
-        console.log('[Chat] Fetching:', url);
-        const response = await fetch(url);
+        const response = await fetch(`${ENVIVOS_API}/envivos/${streamId}/chat`);
         const data = await response.json();
-        console.log('[Chat] Respuesta loadMessages:', data);
 
-        if (data.success && data.messages) {
+        if (data.success && data.items) {
             chatMessages.innerHTML = '';
-            data.messages.forEach(msg => {
+            data.items.forEach(msg => {
                 addMessageToChat(msg);
                 if (msg.id > lastMessageId) lastMessageId = msg.id;
             });
@@ -135,14 +207,11 @@ async function loadMessages() {
 // Poll for new messages
 async function pollNewMessages() {
     try {
-        const url = `${CHAT_API_BASE}?action=messages&stream_id=${streamId}&last_id=${lastMessageId}`;
-        const response = await fetch(url);
+        const response = await fetch(`${ENVIVOS_API}/envivos/${streamId}/chat?desde=${lastMessageId}`);
         const data = await response.json();
 
-        // Solo log si hay mensajes nuevos
-        if (data.success && data.messages && data.messages.length > 0) {
-            console.log('[Chat] Nuevos mensajes recibidos:', data.messages.length);
-            data.messages.forEach(msg => {
+        if (data.success && data.items && data.items.length > 0) {
+            data.items.forEach(msg => {
                 addMessageToChat(msg);
                 if (msg.id > lastMessageId) lastMessageId = msg.id;
             });
@@ -172,33 +241,27 @@ async function handleSendMessage() {
     }
 
     try {
-        const requestBody = {
-            message: text,
-            stream_id: streamId
-        };
-        console.log('[Chat] Request body:', requestBody);
-
-        const response = await fetch(`${CHAT_API_BASE}?action=send`, {
+        const response = await fetch(`${ENVIVOS_API}/envivos/${streamId}/chat`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             credentials: 'same-origin', // la cookie de sesión va sola
-            body: JSON.stringify(requestBody)
+            body: JSON.stringify({ mensaje: text })
         });
 
         const data = await response.json();
-        console.log('[Chat] Respuesta del servidor:', data, 'Status:', response.status);
 
-        if (data.success && data.message) {
-            // Message will appear via polling, but add immediately for responsiveness
-            addMessageToChat(data.message, true);
-            lastMessageId = data.message.id;
+        if (data.success && data.item) {
+            // Aparece de inmediato; el sondeo no lo repite porque lastMessageId avanza
+            if (data.item.id > lastMessageId) {
+                addMessageToChat(data.item, true);
+                lastMessageId = data.item.id;
+            }
             chatInput.value = '';
             updateCharCounter(0);
             scrollToBottom();
         } else {
-            // Show error
-            if (data.message) {
-                alert(data.message);
+            if (data.error) {
+                alert(data.error);
             }
             // Sesión vencida: volver a consultar
             if (response.status === 401 && typeof AuthCore !== 'undefined') {
@@ -225,8 +288,9 @@ function addMessageToChat(msg, isOwn = false) {
         msgElement.style.borderLeft = '2px solid #fbbf24';
     }
 
+    // nombre y mensaje llegan ya escapados desde la API
     const userColor = msg.color || '#fbbf24';
-    msgElement.innerHTML = `<span class="chat-user" style="color:${userColor}">${escapeHtml(msg.user)}:</span> ${escapeHtml(msg.message)}`;
+    msgElement.innerHTML = `<span class="chat-user" style="color:${userColor}">${msg.nombre}:</span> ${msg.mensaje}`;
 
     chatMessages.appendChild(msgElement);
 }
@@ -239,13 +303,6 @@ function addSystemMessage(text) {
     msgElement.style.fontStyle = 'italic';
     msgElement.innerHTML = `<i class="fas fa-info-circle"></i> ${text}`;
     chatMessages.appendChild(msgElement);
-}
-
-// Escape HTML to prevent XSS
-function escapeHtml(text) {
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
 }
 
 // Update character counter
@@ -261,16 +318,6 @@ function updateCharCounter(length) {
     }
 }
 
-// Character counter on input
-if (chatInput) {
-    chatInput.addEventListener('input', (e) => {
-        const length = e.target.value.length;
-        if (length > 200) {
-            e.target.value = e.target.value.substring(0, 200);
-        }
-        updateCharCounter(Math.min(length, 200));
-    });
-}
 
 function scrollToBottom() {
     if (chatMessages) {
@@ -283,8 +330,6 @@ function initVideoControls() {
     const viewerCount = document.getElementById('count-val');
     if (!viewerCount) return;
 
-    console.log('[Viewers] Iniciando sistema de heartbeat para stream:', streamId);
-
     // Send heartbeat immediately and every 10 seconds
     sendHeartbeat();
     setInterval(sendHeartbeat, 10000);
@@ -292,12 +337,15 @@ function initVideoControls() {
     // Update viewer count display
     async function sendHeartbeat() {
         try {
-            const response = await fetch(`${CHAT_API_BASE}?action=heartbeat&stream_id=${streamId}`);
+            const response = await fetch(`${ENVIVOS_API}/envivos/${streamId}/latido`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: '{}'
+            });
             const data = await response.json();
 
-            if (data.success && typeof data.viewers === 'number') {
-                viewerCount.textContent = data.viewers.toLocaleString();
-                console.log('[Viewers] Actualizado:', data.viewers);
+            if (data.success && typeof data.espectadores === 'number') {
+                viewerCount.textContent = data.espectadores.toLocaleString();
             }
         } catch (error) {
             console.error('[Viewers] Error en heartbeat:', error);
@@ -342,14 +390,14 @@ async function fetchRealScores() {
     debugScores('Fetching real scores from API...');
     try {
         // Try requesting the public API (which should return all dances with scores)
-        const response = await fetch('../api/danzas.php?pageSize=1000');
+        const response = await fetch('/microservisiosPHP/danzas/api/v1/danzas');
 
         debugScores('API Response Status', response.status);
 
         if (!response.ok) throw new Error("Network response was not ok");
 
         const json = await response.json();
-        const data = Array.isArray(json) ? json : (json.data || []);
+        const data = json.items || [];
 
         debugScores('Raw Data Loaded', data.length + ' items');
 
@@ -426,12 +474,7 @@ let updateInterval;
 let danceMarkers = {};
 let mapInitialized = false;
 
-// API Path - Dynamic based on environment
-// Local: /php-admin/, Production: /candelaria-admin/
-const isProduction = window.location.hostname.includes('mipuno.pe');
-const MAP_API_BASE = isProduction
-    ? '/candelaria-admin/api/admin/mapa.php'
-    : '../../php-admin/api/admin/mapa.php';
+const MAP_API_BASE = '/microservisiosPHP/mapa/api/v1';
 
 async function initMapLive() {
     if (mapInitialized) {
@@ -461,9 +504,9 @@ async function initMapLive() {
 
 async function loadRoute() {
     try {
-        const response = await fetch(`${MAP_API_BASE}/route-points`);
+        const response = await fetch(`${MAP_API_BASE}/ruta`);
         if (response.ok) {
-            routePoints = await response.json();
+            routePoints = (await response.json()).puntos;
             drawRoute();
         }
     } catch (error) {
@@ -492,22 +535,15 @@ function drawRoute() {
 }
 
 async function loadDances() {
-    try {
-        const response = await fetch(`${MAP_API_BASE}/dances`);
-        if (response.ok) {
-            dansas = await response.json();
-            updateMapMarkers();
-        }
-    } catch (error) {
-        console.error('[Map] Error loading dances:', error);
-    }
+    await updateDancesState();
 }
 
+// Solo llegan los conjuntos que están en el recorrido ahora
 async function updateDancesState() {
     try {
-        const response = await fetch(`${MAP_API_BASE}/dances`);
+        const response = await fetch(`${MAP_API_BASE}/recorrido`);
         if (response.ok) {
-            dansas = await response.json();
+            dansas = (await response.json()).items;
             updateMapMarkers();
         }
     } catch (error) {
@@ -519,7 +555,7 @@ function updateMapMarkers() {
     if (!map) return;
 
     Object.keys(danceMarkers).forEach(markerId => {
-        const stillExists = dansas.some(danza => danza.id === markerId);
+        const stillExists = dansas.some(danza => String(danza.id) === markerId);
         if (!stillExists) {
             if (map.hasLayer(danceMarkers[markerId])) map.removeLayer(danceMarkers[markerId]);
             delete danceMarkers[markerId];
@@ -527,7 +563,7 @@ function updateMapMarkers() {
     });
 
     dansas.forEach(danza => {
-        const shouldShowMarker = danza.started || (danza.distance_traveled > 0 && !danza.finished);
+        const shouldShowMarker = danza.started && !danza.finished;
 
         if (danceMarkers[danza.id]) {
             if (shouldShowMarker) {
@@ -879,7 +915,7 @@ function renderScores(type) {
                 <div class="col-span-4 md:col-span-5 flex items-center gap-2 md:gap-4 pl-1 md:pl-4 min-w-0">
                     <span class="text-lg md:text-2xl font-bold font-heading w-6 md:w-8 flex-shrink-0 ${rankColor}">#${displayNumber}</span>
                     <div class="min-w-0 flex-1">
-                        <span id="${nameId}" class="font-medium text-gray-100 text-xs md:text-base score-name-truncate" title="${escapeHtml(item.name)}">${escapeHtml(item.name)}</span>
+                        <span id="${nameId}" class="font-medium text-gray-100 text-xs md:text-base score-name-truncate" title="${item.name}">${item.name}</span>
                     </div>
                 </div>
                 <div class="col-span-2 text-center text-gray-400 font-mono text-xs md:text-sm bg-black/20 py-1 rounded mx-1">

@@ -121,26 +121,9 @@
 
         async function init() {
             try {
-                // Fetch from the backend API that we created for admin, but it has a public read mode 
-                // OR we can create a public endpoint. Since we used "api/admin/puntajes.php" which might have RBAC,
-                // we should check permissions. Wait, `puntajes.php` checks for `requireRole(['superadmin'])`.
-                // WE NEED A PUBLIC API ENDPOINT.
-
-                // Correction: Creating a public endpoint quickly via creating `php-admin/api/public/puntajes.php` 
-                // OR simple inline PHP here? Best practice is separate file. 
-                // Given constraints, I'll fetch `api/danzas.php` (which is public) and if I added the columns to database, 
-                // `api/danzas.php` (which does SELECT *) will return them automatically! A nice side effect of `SELECT *`.
-
-                // Let's verify `api/danzas.php`. It does `SELECT * FROM candela_list`.
-                // So I can reuse `candelaria/api/danzas.php` or `php-admin/api/admin/danzas.php`?
-                // `candelaria/api/danzas.php` is the public one. Let's assume it exists or use `php-admin/api/danzas.php`?
-                // Checking file list... `candelaria/index.php` calls `./api/danzas.php`.
-
-                const response = await fetch('./api/danzas.php?pageSize=1000');
-                const data = await response.json();
-
-                // Data format might be {data: [...], pagination: ...} or just [...]
-                const rows = Array.isArray(data) ? data : (data.data || []);
+                const response = await fetch('/microservisiosPHP/danzas/api/v1/puntajes');
+                if (!response.ok) throw new Error('Error ' + response.status);
+                const rows = (await response.json()).items;
 
                 allScores = rows.map(r => ({
                     conjunto: r.conjunto,

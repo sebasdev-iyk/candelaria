@@ -449,48 +449,14 @@
             try {
                 if (typeof AuthCore === 'undefined') throw new Error('El inicio de sesión no cargó. Recarga la página.');
                 
-                let pictureUrl = null;
                 const fileInput = document.getElementById('upload-picture');
-
-                // 1. Upload Image (if selected)
                 if (fileInput && fileInput.files.length > 0) {
-                    const file = fileInput.files[0];
-                    const formData = new FormData();
-                    formData.append('image', file);
-                    
-                    const uploadRes = await fetch('api/upload_profile_image.php', {
-                        method: 'POST',
-                        credentials: 'same-origin',
-                        body: formData
-                    });
-                    
-                    if (!uploadRes.ok) {
-                         const errJson = await uploadRes.json().catch(()=>({}));
-                         throw new Error(errJson.message || 'Error al subir imagen');
-                    }
-                    
-                    const uploadData = await uploadRes.json();
-                    if (uploadData.success && uploadData.url) {
-                        pictureUrl = uploadData.url;
-                    } else {
-                        throw new Error(uploadData.message || 'Error desconocido al subir');
-                    }
+                    const subida = await AuthCore.uploadPicture(fileInput.files[0]);
+                    if (subida.error) throw subida.error;
                 }
 
-                // 2. Update Profile
-                const updates = { name: name };
-                if (pictureUrl) updates.picture = pictureUrl;
-
-                const { error } = await AuthCore.updateProfile(updates);
+                const { error } = await AuthCore.updateProfile({ name: name });
                 if (error) throw error;
-
-                // El nombre también se guarda en las reservas ya hechas (historial)
-                await fetch('api/user_update.php', {
-                    method: 'POST',
-                    credentials: 'same-origin',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ name })
-                }).catch(() => {});
 
                 showToast('Perfil actualizado correctamente', 'success');
                 closeEditProfileModal();

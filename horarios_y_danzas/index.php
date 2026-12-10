@@ -1065,14 +1065,10 @@
 
             try {
                 console.time("🚀 Descarga Turbo Horarios");
-                const response = await fetch('../api/danzas_all.php'); // Path relative to horarios_y_danzas/index.php
+                const response = await fetch('/microservisiosPHP/danzas/api/v1/danzas');
                 if (!response.ok) throw new Error(`Error HTTP: ${response.status}`);
 
-                const data = await response.json();
-                console.log('[LOAD DEBUG] Raw data received:', data.length, 'items');
-                console.log('[LOAD DEBUG] First item:', data[0]);
-
-                RAM_DANZAS = data;
+                RAM_DANZAS = (await response.json()).items;
                 danzas = RAM_DANZAS; // Sync global for modal
                 console.timeEnd("🚀 Descarga Turbo Horarios");
                 console.log(`✅ ${RAM_DANZAS.length} danzas cargadas en RAM (Horarios).`);
@@ -1588,7 +1584,6 @@
             const ordenVeneracionValue = danza.orden_veneracion || 'N/A';
             const diaConcursoValue = danza.dia_concurso || 'Por confirmar';
             const diaVeneracionValue = danza.dia_veneracion || 'Por confirmar';
-            const detallesValue = danza.detalles || 'Conjunto folklórico representativo de la festividad.';
 
             // New extended fields with placeholder content
             const historiaValue = danza.historia || 'Este conjunto tiene una rica historia que se remonta a las tradiciones ancestrales del altiplano puneño, manteniendo viva la cultura y el folklore de nuestra región.';
@@ -1682,7 +1677,6 @@
                 <div class="modal-section">
                     <h3><i data-lucide="file-text" style="width: 14px; height: 14px;"></i> Descripción</h3>
                     <p>${descValue}</p>
-                    ${detallesValue ? `<p style="margin-top: 0.75rem;"><strong>Detalles adicionales:</strong> ${detallesValue}</p>` : ''}
                 </div>
 
                 <div class="modal-section">

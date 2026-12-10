@@ -2195,10 +2195,10 @@
 
       try {
         console.time("🚀 Descarga Turbo");
-        const response = await fetch('./api/danzas_all.php');
+        const response = await fetch('/microservisiosPHP/danzas/api/v1/danzas');
         if (!response.ok) throw new Error(`Error HTTP: ${response.status}`);
 
-        RAM_DANZAS = await response.json();
+        RAM_DANZAS = (await response.json()).items;
         console.timeEnd("🚀 Descarga Turbo");
         console.log(`✅ ${RAM_DANZAS.length} danzas cargadas en RAM.`);
 

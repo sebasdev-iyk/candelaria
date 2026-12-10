@@ -1,22 +1,4 @@
-<?php
-require_once '../includes/auth-header.php';
-require_once 'includes/live-functions.php';
-
-// Get Current Stream (Default to first LIVE one, or first generic)
-$currentId = $_GET['id'] ?? null;
-$liveStreams = getStreams('live');
-$allStreams = getStreams();
-
-if ($currentId) {
-    $currentStream = getStreamById($currentId);
-} else {
-    // Default: Pick first live, or just first available
-    $currentStream = !empty($liveStreams) ? reset($liveStreams) : (!empty($allStreams) ? reset($allStreams) : null);
-}
-
-// Separate current from recommendations
-$recommendations = array_filter($allStreams, fn($s) => $s['id'] !== ($currentStream['id'] ?? ''));
-?>
+<?php require_once '../includes/auth-header.php'; ?>
 <!DOCTYPE html>
 <html lang="es">
 
@@ -219,112 +201,21 @@ $recommendations = array_filter($allStreams, fn($s) => $s['id'] !== ($currentStr
         <main class="main-stage custom-scrollbar">
             <div id="view-live" class="h-full">
 
-                <?php if ($currentStream): ?>
-                    <!-- Video Player -->
-                    <div class="video-player-container">
-                        <?php if ($currentStream['status'] === 'live'): ?>
-                            <div class="live-badge-overlay animate-pulse">
-                                <span class="w-2 h-2 rounded-full bg-white"></span>
-                                EN VIVO
-                            </div>
-                        <?php endif; ?>
-
-                        <!-- Render Real Embed -->
-                        <div class="absolute inset-0 bg-black">
-                            <?= renderEmbed($currentStream) ?>
-                        </div>
-
-                        <div class="viewers-badge" id="viewer-count">
-                            <i class="fas fa-user-friends text-candelaria-gold"></i>
-                            <span id="count-val"><?= number_format($currentStream['viewers']) ?></span> Viewers
-                        </div>
+                <!-- Transmisión actual: la arma script.js con /microservisiosPHP/envivos/api/v1/envivos -->
+                <div id="stream-actual">
+                    <div class="flex flex-col items-center justify-center h-full text-center py-20 text-gray-400">
+                        <i class="fas fa-spinner fa-spin text-3xl mb-4"></i>
+                        Cargando transmisión...
                     </div>
+                </div>
 
-                    <!-- Content Wrapper -->
-                    <div class="stage-content">
-                        <!-- Stream Info -->
-                        <div class="stream-info">
-                            <div class="flex justify-between items-start">
-                                <div class="flex gap-4">
-                                    <div class="relative">
-                                        <img src="<?= htmlspecialchars($currentStream['thumbnail']) ?>" alt="Avatar"
-                                            class="streamer-avatar bg-purple-900 object-cover">
-                                        <?php if ($currentStream['status'] === 'live'): ?>
-                                            <span
-                                                class="absolute bottom-0 right-0 w-3 h-3 bg-red-500 border border-black rounded-full animate-ping"></span>
-                                            <span
-                                                class="absolute bottom-0 right-0 w-3 h-3 bg-red-500 border border-black rounded-full"></span>
-                                        <?php else: ?>
-                                            <span
-                                                class="absolute bottom-0 right-0 w-3 h-3 bg-gray-500 border border-black rounded-full"></span>
-                                        <?php endif; ?>
-                                    </div>
-                                    <div>
-                                        <h1 class="stream-title"><?= htmlspecialchars($currentStream['title']) ?></h1>
-                                        <p class="text-purple-300 font-medium">
-                                            <?= htmlspecialchars($currentStream['streamer']) ?>
-                                            <i class="fas fa-check-circle text-blue-400 text-xs ml-1"></i>
-                                        </p>
-                                        <div class="flex gap-2 mt-2">
-                                            <span
-                                                class="text-xs bg-purple-900/60 text-purple-200 px-2 py-1 rounded"><?= htmlspecialchars($currentStream['category']) ?></span>
-                                            <span
-                                                class="text-xs bg-purple-900/60 text-purple-200 px-2 py-1 rounded uppercase"><?= htmlspecialchars($currentStream['platform']) ?></span>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div class="flex gap-3">
-
-                                    <button
-                                        class="bg-gray-700 hover:bg-gray-600 text-white px-4 py-2 rounded-lg font-semibold transition-colors">
-                                        <i class="fas fa-share-alt"></i>
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-
-                    <?php else: ?>
-                        <div class="flex flex-col items-center justify-center h-full text-center py-20">
-                            <i class="fas fa-broadcast-tower text-6xl text-gray-600 mb-4"></i>
-                            <h2 class="text-2xl font-bold">No hay transmisiones activas</h2>
-                            <p class="text-gray-400">Vuelve más tarde para ver el contenido en vivo.</p>
-                        </div>
-                    <?php endif; ?>
-
+                <div class="stage-content">
                     <!-- Recommended Channels -->
-                    <div class="recommended-section">
+                    <div class="recommended-section" id="recomendados-seccion">
                         <h3 class="section-title text-white">Canales Recomendados</h3>
-                        <div class="channels-grid">
-                            <?php foreach ($recommendations as $rec): ?>
-                                <!-- Channel Card -->
-                                <a href="index.php?id=<?= $rec['id'] ?>" class="block">
-                                    <div class="channel-card group">
-                                        <div class="card-thumb">
-                                            <img src="<?= htmlspecialchars($rec['thumbnail']) ?>"
-                                                class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
-                                            <?php if ($rec['status'] === 'live'): ?>
-                                                <span class="card-live-badge bg-red-600">LIVE</span>
-                                            <?php elseif ($rec['status'] === 'upcoming'): ?>
-                                                <span class="card-live-badge bg-blue-600">PROX</span>
-                                            <?php endif; ?>
-                                        </div>
-                                        <div class="card-info">
-                                            <div class="w-8 h-8 rounded-full bg-blue-500 overflow-hidden">
-                                                <img src="<?= htmlspecialchars($rec['thumbnail']) ?>"
-                                                    class="w-full h-full object-cover">
-                                            </div>
-                                            <div class="card-details">
-                                                <h4 class="truncate w-32"><?= htmlspecialchars($rec['streamer']) ?></h4>
-                                                <p class="truncate w-32 text-xs"><?= htmlspecialchars($rec['title']) ?></p>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </a>
-                            <?php endforeach; ?>
-                        </div>
+                        <div class="channels-grid" id="recomendados"></div>
                     </div>
-                </div> <!-- End Stage Content -->
+                </div>
 
             </div>
 
@@ -470,35 +361,24 @@ $recommendations = array_filter($allStreams, fn($s) => $s['id'] !== ($currentStr
                 <!-- Messages loaded via API -->
             </div>
 
-            <!-- Hidden stream ID for JS -->
-            <input type="hidden" id="stream-id" value="<?= htmlspecialchars($currentStream['id'] ?? 'default') ?>">
 
             <div class="chat-input-area">
-                <?php
-                $isLoggedIn = isAuthenticated();
-                if ($isLoggedIn):
-                    ?>
+                <div id="chat-con-sesion" class="hidden">
                     <input type="text" id="chat-input" class="chat-input text-white" placeholder="Enviar mensaje..."
                         maxlength="200">
                     <div class="flex justify-between items-center mt-2 px-1">
                         <div id="char-counter" class="text-xs text-gray-500">0/200</div>
-                        <button class="text-candelaria-gold hover:text-white transition-colors">
-                            <i class="fas fa-smile text-lg"></i>
-                        </button>
                     </div>
-                <?php else: ?>
-                    <div id="login-prompt" class="text-center py-4">
-                        <p class="text-gray-400 text-sm mb-3">
-                            <i class="fas fa-lock mr-2"></i>Inicia sesión para poder chatear
-                        </p>
-                        <button onclick="openAuthModal()"
-                            class="bg-candelaria-gold text-candelaria-purple px-4 py-2 rounded-lg font-bold text-sm hover:bg-yellow-400 transition-colors">
-                            <i class="fas fa-sign-in-alt mr-2"></i>Iniciar Sesión
-                        </button>
-                    </div>
-                    <!-- Hidden input for JS compatibility -->
-                    <input type="hidden" id="chat-input" disabled>
-                <?php endif; ?>
+                </div>
+                <div id="login-prompt" class="text-center py-4">
+                    <p class="text-gray-400 text-sm mb-3">
+                        <i class="fas fa-lock mr-2"></i>Inicia sesión para poder chatear
+                    </p>
+                    <button onclick="openAuthModal()"
+                        class="bg-candelaria-gold text-candelaria-purple px-4 py-2 rounded-lg font-bold text-sm hover:bg-yellow-400 transition-colors">
+                        <i class="fas fa-sign-in-alt mr-2"></i>Iniciar Sesión
+                    </button>
+                </div>
             </div>
         </aside>
     </div>

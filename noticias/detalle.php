@@ -1,83 +1,10 @@
-<?php
-ini_set('display_errors', 0);
-ini_set('display_startup_errors', 1);
-error_reporting(E_ALL);
-
-// Include Custom Logger (Local)
-include_once __DIR__ . '/../includes/logger.php';
-
-require_once __DIR__ . '/../src/Config/Database.php';
-
-use Config\Database;
-
-$database = new Database();
-$db = $database->connect('mipuno_candelaria');
-
-$article = null;
-$id = isset($_GET['id']) ? intval($_GET['id']) : 0;
-
-custom_log("Detail Page Accessed: ID=$id");
-
-if ($db && $id > 0) {
-    try {
-        $stmt = $db->prepare("SELECT * FROM noticias WHERE id = ?");
-        $stmt->execute([$id]);
-        $article = $stmt->fetch(PDO::FETCH_ASSOC);
-
-        if ($article) {
-            custom_log("Article FOUND: ID=$id, Title=" . $article['titulo']);
-        } else {
-            custom_log("Article NOT FOUND: ID=$id");
-        }
-
-    } catch (Exception $e) {
-        custom_log("DB Error details: " . $e->getMessage());
-        error_log("Error fetching article: " . $e->getMessage());
-    }
-} else {
-    custom_log("Detail Page: Invalid ID or DB Connection Failed. DB=" . ($db ? "OK" : "NULL"));
-}
-
-if (!$article && isset($_GET['debug'])) {
-    echo "Debug Info: ID=$id. DB Connection: " . ($db ? "OK" : "Failed");
-}
-
-// Helpers
-function getImg($path)
-{
-    if (!$path)
-        return 'https://picsum.photos/800/400';
-    if (strpos($path, 'http') === 0 || strpos($path, 'data:') === 0)
-        return $path;
-    if (strpos($path, 'uploads/') === 0)
-        return '../assets/' . $path; // If stored as uploads/img.jpg -> ../assets/uploads/img.jpg
-    if (strpos($path, '/') === 0)
-        return $path;
-
-    // Fallback for bare filenames (e.g. img_67bfc.jpg) -> ../assets/uploads/img_67bfc.jpg
-    return '../assets/uploads/' . $path;
-}
-
-function timeAgo($datetime)
-{
-    if (!$datetime)
-        return '';
-    $time = strtotime($datetime);
-    $diff = time() - $time;
-    if ($diff < 3600)
-        return 'Hace ' . floor($diff / 60) . ' min';
-    if ($diff < 86400)
-        return 'Hace ' . floor($diff / 3600) . ' horas';
-    return 'Hace ' . floor($diff / 86400) . ' días';
-}
-?>
 <!DOCTYPE html>
 <html lang="es">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?= $article ? htmlspecialchars($article['titulo']) : 'Noticia no encontrada' ?> - Candelaria 2025</title>
+    <title>Noticias - Candelaria</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link
         href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&family=Open+Sans:wght@400;600&display=swap"
@@ -130,84 +57,8 @@ function timeAgo($datetime)
     ?>
 
     <main class="max-w-4xl mx-auto px-4 py-10">
-        <?php if ($article): ?>
-            <?php
-            // Set timezone for correct "Time Ago" calculation
-            date_default_timezone_set('America/Lima');
-            ?>
-            <article class="bg-white rounded-2xl shadow-xl overflow-hidden">
-                <img src="<?= getImg($article['imagen_principal']) ?>" class="w-full h-[400px] object-cover">
-                <div class="p-8 md:p-12">
-                    <div class="flex items-center gap-4 mb-6 text-sm">
-                        <span
-                            class="bg-candelaria-purple text-white px-3 py-1 rounded-full font-bold uppercase"><?= htmlspecialchars($article['categoria']) ?></span>
-                        <span class="text-gray-500 flex items-center gap-1"><i data-lucide="clock" class="w-4 h-4"></i>
-                            <?= timeAgo($article['fecha_publicacion']) ?></span>
-                    </div>
-                    <h1 class="text-3xl md:text-5xl font-bold font-heading text-gray-900 mb-8 leading-tight">
-                        <?= htmlspecialchars($article['titulo']) ?>
-                    </h1>
-
-                    <div class="article-content">
-                        <?php
-                        $content = $article['contenido'];
-
-                        // DEBUG MODE: Show raw content if requested
-                        if (isset($_GET['debug_content'])) {
-                            echo '<div class="bg-yellow-100 p-4 mb-4 border border-yellow-300 font-mono text-xs overflow-auto">';
-                            echo '<strong>RAW CONTENT (DB):</strong><br>' . htmlspecialchars($content);
-                            echo '</div>';
-                        }
-
-                        // NUCLEAR OPTION REVISED: Fix paths to be ONE level up
-                        // Structure: candelaria/noticias/detalle.php
-                        // Assets: candelaria/assets/
-                        // Path needed: ../assets/
-                    
-                        // FIX: Ensure all images point to the correct php-admin/uploads directory
-                        // The public site is in candelaria/noticias/, admin uploads are in php-admin/uploads/
-                        // Relative path needed: ../../php-admin/uploads/
-                    
-                        // 1. Convert any double-up to single-up if it was wrongly fixed
-                        $content = str_replace('../../assets', '../assets', $content);
-
-                        // 2. Fix key paths (assets/uploads) to use ../
-                        // Catches src="...assets/uploads/img.png" -> src="../assets/uploads/img.png"
-                        $content = preg_replace('/src=".*?assets\/uploads\/([^"]+)"/', 'src="../assets/uploads/$1"', $content);
-                        $content = preg_replace('/src=\'.*?assets\/uploads\/([^\']+)\'/', 'src="../assets/uploads/$1"', $content);
-
-                        // 3. Catch bare filenames (uploads usually stored this way)
-                        // src="img.png" -> src="../assets/uploads/img.png"
-                        $content = preg_replace('/src="([^"\/]+?\.(png|jpg|jpeg|webp|gif))"/', 'src="../assets/uploads/$1"', $content);
-                        $content = preg_replace('/src=\'([^\'\/]+?\.(png|jpg|jpeg|webp|gif))\'/', 'src="../assets/uploads/$1"', $content);
-
-                        echo $content;
-                        ?>
-                    </div>
-
-                    <div class="mt-12 pt-8 border-t border-gray-100 flex justify-between items-center">
-                        <div class="text-gray-500 text-sm">Por <span
-                                class="font-bold text-gray-800"><?= htmlspecialchars($article['autor']) ?></span></div>
-                        <div class="flex gap-4">
-                            <button class="text-blue-600 hover:text-blue-800 transition-colors"><i data-lucide="facebook"
-                                    class="w-6 h-6"></i></button>
-                            <button class="text-blue-400 hover:text-blue-600 transition-colors"><i data-lucide="twitter"
-                                    class="w-6 h-6"></i></button>
-                            <button class="text-green-500 hover:text-green-700 transition-colors"><i data-lucide="share-2"
-                                    class="w-6 h-6"></i></button>
-                        </div>
-                    </div>
-                </div>
-            </article>
-        <?php else: ?>
-            <div class="text-center py-20">
-                <h1 class="text-4xl font-bold text-gray-300 mb-4">404</h1>
-                <p class="text-gray-500 text-xl">La noticia que buscas no existe o ha sido eliminada.</p>
-                <a href="index.php"
-                    class="inline-block mt-8 bg-candelaria-purple text-white px-6 py-3 rounded-full font-bold hover:bg-purple-800 transition-colors">Volver
-                    a Noticias</a>
-            </div>
-        <?php endif; ?>
+        <!-- La llena el script de abajo con /microservisiosPHP/noticias/api/v1/noticias/{id} -->
+        <div id="noticia"><div class="text-center py-20 text-gray-400">Cargando...</div></div>
     </main>
 
     <?php
@@ -219,7 +70,62 @@ function timeAgo($datetime)
     <?= getAuthModalHTML() ?>
     <?= getAuthJS() ?>
 
-    <script>lucide.createIcons();</script>
+    <script>
+        function hace(fecha) {
+            const seg = (Date.now() - new Date(fecha.replace(' ', 'T'))) / 1000;
+            if (seg < 3600) return 'Hace ' + Math.max(1, Math.floor(seg / 60)) + ' min';
+            if (seg < 86400) return 'Hace ' + Math.floor(seg / 3600) + ' horas';
+            return 'Hace ' + Math.floor(seg / 86400) + ' días';
+        }
+
+        function noEncontrada() {
+            document.getElementById('noticia').innerHTML = `
+                <div class="text-center py-20">
+                    <h1 class="text-4xl font-bold text-gray-300 mb-4">404</h1>
+                    <p class="text-gray-500 text-xl">La noticia que buscas no existe o ha sido eliminada.</p>
+                    <a href="index.php" class="inline-block mt-8 bg-candelaria-purple text-white px-6 py-3 rounded-full font-bold hover:bg-purple-800 transition-colors">Volver a Noticias</a>
+                </div>`;
+        }
+
+        async function cargarNoticia() {
+            const id = parseInt(new URLSearchParams(location.search).get('id'), 10);
+            if (!id) return noEncontrada();
+            let n;
+            try {
+                const r = await fetch('/microservisiosPHP/noticias/api/v1/noticias/' + id);
+                if (!r.ok) return noEncontrada();
+                n = (await r.json()).item;
+            } catch (e) {
+                return noEncontrada();
+            }
+            const tmp = document.createElement('textarea');
+            tmp.innerHTML = n.titulo;
+            document.title = tmp.value + ' - Candelaria';
+            // contenido: HTML ya limpiado por la API
+            document.getElementById('noticia').innerHTML = `
+                <article class="bg-white rounded-2xl shadow-xl overflow-hidden">
+                    ${n.imagen_principal ? `<img src="${n.imagen_principal}" class="w-full h-[400px] object-cover" alt="">` : ''}
+                    <div class="p-8 md:p-12">
+                        <div class="flex items-center gap-4 mb-6 text-sm">
+                            <span class="bg-candelaria-purple text-white px-3 py-1 rounded-full font-bold uppercase">${n.categoria || ''}</span>
+                            <span class="text-gray-500 flex items-center gap-1"><i data-lucide="clock" class="w-4 h-4"></i> ${hace(n.fecha_publicacion)}</span>
+                        </div>
+                        <h1 class="text-3xl md:text-5xl font-bold font-heading text-gray-900 mb-8 leading-tight">${n.titulo}</h1>
+                        <div class="article-content">${n.contenido || ''}</div>
+                        <div class="mt-12 pt-8 border-t border-gray-100 flex justify-between items-center">
+                            <div class="text-gray-500 text-sm">Por <span class="font-bold text-gray-800">${n.autor || 'Redacción'}</span></div>
+                            <div class="flex gap-4">
+                                <a target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(location.href)}" class="text-blue-600 hover:text-blue-800 transition-colors"><i data-lucide="facebook" class="w-6 h-6"></i></a>
+                                <a target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(location.href)}" class="text-green-500 hover:text-green-700 transition-colors"><i data-lucide="share-2" class="w-6 h-6"></i></a>
+                            </div>
+                        </div>
+                    </div>
+                </article>`;
+            lucide.createIcons();
+        }
+
+        cargarNoticia();
+    </script>
 </body>
 
 </html>
