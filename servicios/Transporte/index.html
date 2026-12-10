@@ -582,14 +582,13 @@
         async function fetchTransporteData() {
             try {
                 console.log('Fetching transporte data from API...');
-                const response = await fetch('../../api/transporte.php');
+                const response = await fetch('/microservisiosPHP/transporte/api/v1/servicios');
 
                 if (!response.ok) {
                     throw new Error(`HTTP error! status: ${response.status}`);
                 }
 
-                const data = await response.json();
-                console.log('Transporte data received:', data);
+                const data = (await response.json()).items || [];
 
                 // Convert the API data to match our data structure
                 return data.map(item => {

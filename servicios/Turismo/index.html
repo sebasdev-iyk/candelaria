@@ -651,11 +651,11 @@
         // ==========================================
         async function loadTurismo() {
             try {
-                const response = await fetch('../../api/turismo.php');
+                const response = await fetch('/microservisiosPHP/turismo/api/v1/servicios');
                 if (!response.ok) {
                     throw new Error(`HTTP error! status: ${response.status}`);
                 }
-                const turismoData = await response.json();
+                const turismoData = (await response.json()).items || [];
 
                 // Transformar los datos al formato esperado por la UI
                 const transformedTurismo = turismoData.map(t => ({

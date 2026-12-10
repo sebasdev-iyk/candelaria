@@ -419,8 +419,8 @@
                 const [hospedajesRes, restaurantesRes, transporteRes, infoRes] = await Promise.all([
                     fetch('/microservisiosPHP/hospedajes/api/v1/hospedajes'),
                     fetch('/microservisiosPHP/gastronomia/api/v1/restaurantes'),
-                    fetch('../api/transporte.php'),
-                    fetch('../api/turismo.php')
+                    fetch('/microservisiosPHP/transporte/api/v1/servicios'),
+                    fetch('/microservisiosPHP/turismo/api/v1/servicios')
                 ]);
 
                 if (hospedajesRes.ok) {
@@ -432,11 +432,11 @@
                     DB.restaurantes = data.map(i => mapItem(i, 'restaurantes'));
                 }
                 if (transporteRes.ok) {
-                    const data = await transporteRes.json();
+                    const data = (await transporteRes.json()).items || [];
                     DB.transporte = data.map(i => mapItem(i, 'transporte'));
                 }
                 if (infoRes.ok) {
-                    const data = await infoRes.json();
+                    const data = (await infoRes.json()).items || [];
                     DB.info = data.map(i => mapItem(i, 'info'));
                 }
 
