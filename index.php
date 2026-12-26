@@ -2000,7 +2000,7 @@
       if (distance < 0) {
         countdownElement.innerHTML = `
           <div class="time-box" style="min-width: 300px;">
-            <span>¡HA COMENZADO!</span>
+            <span>¡AAAAAAAAAAAA!</span>
             <p>La festividad está en curso</p>
           </div>
         `;
