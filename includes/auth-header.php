@@ -18,6 +18,12 @@ function haySesionVisitante(): bool
     return !empty($_COOKIE['cdl_session']);
 }
 
+/** Carpeta base del sitio: "/" en candelaria.mipuno.pe, "/candelaria/" si se abre dentro de esa carpeta (local). */
+function baseSitio(): string
+{
+    return strpos($_SERVER['REQUEST_URI'] ?? '/', '/candelaria/') === 0 ? '/candelaria/' : '/';
+}
+
 function getAuthModalHTML()
 {
     // Algunas páginas lo imprimen y el footer también: solo se imprime una vez por página
@@ -27,7 +33,7 @@ function getAuthModalHTML()
     }
     $printed = true;
 
-    $baseUrl = '/candelaria/';
+    $baseUrl = baseSitio();
     $authCoreVersion = @filemtime(__DIR__ . '/../assets/js/auth-core.js') ?: 1;
     $hasSession = haySesionVisitante() ? 'true' : 'false';
     // Botón de Facebook: solo si está activado (AUTH_FACEBOOK_VISIBLE, arriba)
@@ -166,7 +172,7 @@ FB;
 
     <!-- Sesión (servicio propio de autenticación) -->
     <script>window.AUTH_HAS_SESSION = {$hasSession};</script>
-    <script src="/candelaria/assets/js/auth-core.js?v={$authCoreVersion}"></script>
+    <script src="{$baseUrl}assets/js/auth-core.js?v={$authCoreVersion}"></script>
     HTML;
 }
 
@@ -184,6 +190,7 @@ function getAuthButtonHTML()
     $loginStyle = $isLoggedIn ? 'display:none;' : '';
     $profileStyle = $isLoggedIn ? '' : 'display:none;';
 
+    $baseUrl = baseSitio();
     $userName = 'Usuario';
     $userEmail = '';
     $avatarUrl = 'https://ui-avatars.com/api/?name=' . urlencode($userName) . '&background=4c1d95&color=fff';
@@ -217,7 +224,7 @@ function getAuthButtonHTML()
                     <p class="text-xs text-gray-500 uppercase tracking-wider font-bold">Conectado como</p>
                     <p id="dropdown-email" class="text-sm font-medium text-gray-900 truncate">{$userEmail}</p>
                 </div>
-                <a href="/candelaria/perfil.php" class="block px-4 py-2 text-sm text-gray-700 hover:bg-purple-50 hover:text-purple-700 transition-colors">
+                <a href="{$baseUrl}perfil.php" class="block px-4 py-2 text-sm text-gray-700 hover:bg-purple-50 hover:text-purple-700 transition-colors">
                     <i data-lucide="user" class="w-4 h-4 inline-block mr-2"></i> Mi Perfil
                 </a>
                 <hr class="my-1 border-gray-100">

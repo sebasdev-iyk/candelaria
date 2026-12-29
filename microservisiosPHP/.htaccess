@@ -1,0 +1,7 @@
+# Puente al backend: todas las peticiones van a index.php (ver comentario allí).
+Options -Indexes
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteCond %{REQUEST_URI} !index\.php$
+    RewriteRule ^ index.php [QSA,L]
+</IfModule>

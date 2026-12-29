@@ -3,3 +3,17 @@ Options -Indexes
 <FilesMatch "(^\.|\.(log|sql)$)">
     Require all denied
 </FilesMatch>
+
+# Solo en candelaria.mipuno.pe (el sitio antes estaba en www.mipuno.pe/candelaria/).
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Fotos subidas desde el panel: siguen guardadas en www.mipuno.pe/candelaria/assets/uploads
+    RewriteCond %{HTTP_HOST} ^candelaria\.mipuno\.pe$ [NC]
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteRule ^(?:candelaria/)?assets/uploads/(.+)$ https://www.mipuno.pe/candelaria/assets/uploads/$1 [R=302,L]
+
+    # Direcciones antiguas /candelaria/... -> /...
+    RewriteCond %{HTTP_HOST} ^candelaria\.mipuno\.pe$ [NC]
+    RewriteRule ^candelaria(?:/(.*))?$ /$1 [R=302,L]
+</IfModule>

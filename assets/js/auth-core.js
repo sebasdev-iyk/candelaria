@@ -94,7 +94,7 @@
         // Se aceptan URLs completas del mismo sitio (código antiguo): solo se usa la ruta
         if (/^https?:\/\//i.test(path)) {
             const u = new URL(path);
-            path = u.origin === window.location.origin ? u.pathname + u.search + u.hash : '/candelaria/';
+            path = u.origin === window.location.origin ? u.pathname + u.search + u.hash : currentPath();
         }
         window.location.href = API + '/oauth/' + provider + '?remember=1&redirect=' + encodeURIComponent(path);
     }
